@@ -33,7 +33,7 @@ def test_filas_stats_equipo_concedidos_y_partes(fx):
     assert (loc["corners"], loc["corners_concedidos"], loc["corners_1p"], loc["corners_2p"]) == (7, 4, 3, 4)
     assert (loc["faltas_cometidas"], loc["faltas_recibidas"]) == (12, 14)
     assert (vis["faltas_cometidas"], vis["faltas_recibidas"]) == (14, 12)
-    assert (loc["amarillas"], loc["rojas"], loc["amarillas_rival"], loc["rojas_rival"]) == (2, 0, 3, 1)
+    assert (loc["amarillas"], loc["rojas"], loc["amarillas_rival"], loc["rojas_rival"]) == (2, 0, 2, 1)
     assert (vis["amarillas_rival"], vis["rojas_rival"]) == (2, 0)
     assert (loc["posesion"], vis["posesion"]) == (58.0, 42.0)
 

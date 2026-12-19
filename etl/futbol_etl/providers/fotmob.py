@@ -498,8 +498,9 @@ def parsear_stats_equipo(
 def incremento_tarjeta(tipo: Any) -> tuple[int, int] | None:
     """``(amarillas, rojas)`` que suma una tarjeta.
 
-    Convención (docs/FOTMOB_DATOS_REALES.md): doble amarilla = amarillas +1 y rojas +1,
-    coherente con ``red_cards`` del equipo.
+    Una segunda amarilla (``YellowRed``) devuelve ``(1, 1)``: si la fuente no trae la primera
+    amarilla por separado, el jugador queda igualmente con 1 amarilla + 1 roja. El tope por
+    jugador lo aplica :func:`normalizar_tarjetas_jugador` (docs/CONTRACTS.md §4).
     """
     t = _norm(tipo).replace("_", "").replace(" ", "").replace("-", "")
     if not t:
@@ -513,6 +514,13 @@ def incremento_tarjeta(tipo: Any) -> tuple[int, int] | None:
     if "yellow" in t:
         return (1, 0)
     return None
+
+
+def normalizar_tarjetas_jugador(t: list[int]) -> list[int]:
+    """Convención de casas de apuestas (docs/CONTRACTS.md §4): como máximo 1 amarilla y 1 roja
+    por jugador. La segunda amarilla cuenta sólo como roja: amarilla + doble amarilla ⇒ (1, 1),
+    es decir, 2 tarjetas, nunca 3."""
+    return [min(t[0], 1), min(t[1], 1)]
 
 
 def _eventos(content: Mapping[str, Any]) -> list[Mapping[str, Any]] | None:
@@ -942,6 +950,9 @@ def parsear_detalle(data: Mapping[str, Any], partido_fuente_id: str | None = Non
                 (max(ev[0], lu[0]), max(ev[1], lu[1]))
                 for ev, lu in zip(tarjetas_equipo, de_lineup, strict=True)
             )
+    if tarjetas_jugador:
+        # Tope por jugador: máx. 1 amarilla + 1 roja (docs/CONTRACTS.md §4).
+        tarjetas_jugador = {k: normalizar_tarjetas_jugador(v) for k, v in tarjetas_jugador.items()}
 
     # --- stats equipo
     stats_local, stats_visit = parsear_stats_equipo(content)
@@ -1032,6 +1043,17 @@ def parsear_detalle(data: Mapping[str, Any], partido_fuente_id: str | None = Non
                 xgot=valores.get("xgot"),
             )
         )
+
+    # --- tarjetas de equipo = suma de sus jugadores que jugaron (convención de casas de
+    # apuestas: no cuentan las de entrenadores ni suplentes sin minutos). Comprobado en vivo:
+    # ``yellow_cards`` de FotMob incluye la amarilla a un entrenador (Bordalás, 5868011) y a
+    # veces omite la 1ª amarilla de un expulsado por doble amarilla (Febas, 5868165).
+    if tarjetas_jugador is not None and stats_local and stats_visit and jugadores:
+        for st, es_loc in ((stats_local.total, True), (stats_visit.total, False)):
+            suyos = [j for j in jugadores if j.es_local is es_loc and (j.minutos or 0) > 0]
+            if len(suyos) >= 11:  # plantilla completa; si no (datos recortados), dato de FotMob
+                st.amarillas = sum(j.amarillas or 0 for j in suyos)
+                st.rojas = sum(j.rojas or 0 for j in suyos)
 
     onces: list[OnceEquipo] = []
     if tipo_once:
@@ -1199,9 +1221,30 @@ class FotmobProvider(DataProvider):
             return self.http.get_json(f"{self.base_url}/matchDetails", {"matchId": mid})
 
         def html() -> Mapping[str, Any]:
-            ruta = self._page_urls.get(mid) or f"/match/{mid}"
-            url = f"{self.web_url}{ruta.split('#', 1)[0]}"
-            return extraer_next_data(self.http.get_texto(url), _parece_partido)
+            # El id del partido en ``pageUrl`` va tras '#', que nunca llega al servidor: sin él,
+            # ``/matches/<cruce>/<código>`` sirve el último/próximo partido entre esos equipos
+            # (otro partido). ``/match/<id>`` sí lleva el id; la página del cruce con
+            # ``?matchId=`` queda como segunda opción. Sólo se acepta el partido pedido.
+            candidatos = [(f"{self.web_url}/match/{mid}", None)]
+            ruta = self._page_urls.get(mid)
+            if ruta:
+                candidatos.append((f"{self.web_url}{ruta.split('#', 1)[0]}", {"matchId": mid}))
+            ultimo: Exception | None = None
+            for url, extra in candidatos:
+                try:
+                    datos = extraer_next_data(self.http.get_texto(url, extra), _parece_partido)
+                except DesafioAntiBot:
+                    raise
+                except ErrorProveedor as e:
+                    ultimo = e
+                    continue
+                general = datos.get("general") if isinstance(datos, Mapping) else None
+                if isinstance(general, Mapping) and _id(general.get("matchId")) == mid:
+                    return datos
+                ultimo = ErrorProveedor(
+                    f"{url} sirvió el partido {general and general.get('matchId')}, se pidió {mid}"
+                )
+            raise ultimo or ErrorProveedor(f"partido {mid}: sin página HTML válida")
 
         datos = self._con_respaldo(f"partido {mid}", api, html)
         detalle = parsear_detalle(datos, partido_fuente_id)

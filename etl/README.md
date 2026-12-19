@@ -239,8 +239,10 @@ los equipos (no deshace fichajes ni ascensos). `sync_log` con `tarea = 'backfill
   vienen en `playerStats`) salen de los eventos de `matchFacts.events` y de
   `lineup…performance.events` (`yellowCard`, `redCard`, `yellowRedCard`), combinadas por
   máximo jugador a jugador (describen las mismas tarjetas; así una fuente recortada no
-  deja a 0 lo que trae la otra, y nada se cuenta dos veces). Una **doble amarilla suma
-  `amarillas +1` y `rojas +1`** (coherente con `red_cards` del equipo).
+  deja a 0 lo que trae la otra, y nada se cuenta dos veces). Convención de casas de apuestas: **como máximo 1 amarilla y 1 roja por
+  jugador**; la segunda amarilla cuenta sólo como roja (amarilla + doble amarilla = 2
+  tarjetas, nunca 3). El total de equipo es el máximo entre `yellow_cards`/`red_cards` de
+  FotMob y la suma de sus jugadores (FotMob omite a veces la 1ª amarilla del expulsado).
 - **`stats_jugador_partido`:** sólo jugadores con minutos > 0 (el resolver anula las
   líneas de quien no jugó). En una recarga **completa** se borran las filas de los
   jugadores que la respuesta conoce (alineación o `playerStats`) pero ahora da como no

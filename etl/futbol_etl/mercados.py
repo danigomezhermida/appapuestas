@@ -6,10 +6,9 @@ resolver redefinido en ``0005_btts_null.sql``) y ``web/src/lib/mercados.ts``. Lo
 ``docs/contratos/resolver_casos.json``) y el test de integración (mismo golden contra
 ``resolver_lineas_pendientes()`` y ``valor_mercado_*`` sobre filas reales).
 
-Convención de tarjetas: cada tarjeta cuenta 1 (``amarillas + rojas``). Una doble
-amarilla suma ``amarillas + 1`` **y** ``rojas + 1`` (docs/FOTMOB_DATOS_REALES.md),
-coherente con ``red_cards`` del equipo en FotMob: una primera amarilla + una doble
-amarilla = 2 amarillas + 1 roja = 3 tarjetas.
+Convención de tarjetas: cada tarjeta cuenta 1 (``amarillas + rojas``), con un máximo de
+1 amarilla y 1 roja por jugador (docs/CONTRACTS.md §4): la segunda amarilla cuenta sólo
+como roja, así que una amarilla + una doble amarilla = 1 amarilla + 1 roja = 2 tarjetas.
 """
 
 from __future__ import annotations

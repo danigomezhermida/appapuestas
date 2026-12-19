@@ -276,13 +276,13 @@ def test_stats_equipo_y_jugador(cargada, conn):
     assert (s["goles"], s["goles_encajados"], s["goles_1p"], s["goles_2p"]) == (2, 1, 1, 1)
     assert (s["xg"], s["xga"], s["posesion"]) == (Decimal("2.31"), Decimal("1.12"), Decimal("58.0"))
     assert (s["corners"], s["corners_1p"], s["corners_2p"], s["corners_concedidos"]) == (7, 3, 4, 4)
-    assert (s["amarillas"], s["rojas"], s["amarillas_rival"], s["rojas_rival"]) == (2, 0, 3, 1)
+    assert (s["amarillas"], s["rojas"], s["amarillas_rival"], s["rojas_rival"]) == (2, 0, 2, 1)
     araujo = conn.execute(
         "select s.* , s.posicion::text as pos from stats_jugador_partido s join jugadores j on j.id = s.jugador_id "
         "where j.fuente_id = 'fotmob:1100003' and s.partido_id = %s",
         (pid,),
     ).fetchone()
-    assert (araujo["minutos"], araujo["amarillas"], araujo["rojas"], araujo["es_titular"]) == (80, 2, 1, True)
+    assert (araujo["minutos"], araujo["amarillas"], araujo["rojas"], araujo["es_titular"]) == (80, 1, 1, True)
     assert (araujo["es_local"], araujo["pos"]) == (False, "DEF")
     rodrygo = conn.execute(
         "select s.* from stats_jugador_partido s join jugadores j on j.id = s.jugador_id "
@@ -372,9 +372,9 @@ def test_v_arbitro_temporada(cargada, conn):
     r = conn.execute("select * from v_arbitro_temporada where arbitro_id = %s", (smz,)).fetchone()
     assert r["temporada"] == "2026-27" and r["partidos"] == 2
     assert r["faltas_pp"] == Decimal("25.50")  # (12 + 14 + 15 + 10) / 2
-    assert r["amarillas_pp"] == Decimal("4.50")  # (2 + 3 + 3 + 1) / 2
+    assert r["amarillas_pp"] == Decimal("4.00")  # (2 + 2 + 3 + 1) / 2
     assert r["rojas_pp"] == Decimal("0.500")
-    assert r["tarjetas_pp"] == Decimal("5.00")
+    assert r["tarjetas_pp"] == Decimal("4.50")
     assert (r["penaltis"], r["penaltis_pp"]) == (2, Decimal("1.000"))
     gil = _id(conn, "arbitros", "fotmob:ref:jesus-gil-manzano")
     assert (
@@ -419,21 +419,21 @@ def test_resolver_lineas_pendientes(cargada, conn, url_bd):
         L("jugador", "remates", 4.5, jugador=j["mbappe"]): ("rojo", 4),
         L("jugador", "faltas_cometidas", 1.5, "menos", jugador=j["pedri"]): ("verde", 1),
         L("jugador", "faltas_cometidas", 2.5, "menos", jugador=j["tchoua"]): ("rojo", 3),
-        L("jugador", "tarjetas", 2.5, jugador=j["araujo"]): ("verde", 3),  # 2 amarillas + 1 roja
+        L("jugador", "tarjetas", 1.5, jugador=j["araujo"]): ("verde", 2),  # 1 amar. + 1 roja
         L("jugador", "entradas", 3.0, jugador=j["carvajal"]): ("anulada", 3),  # push
         L("jugador", "goles_asistencias", 0.5, jugador=j["vini"]): ("verde", 1),
         L("jugador", "goles", 0.5, jugador=j["lunin"]): ("anulada", None),  # sin fila (no jugó)
         L("jugador", "remates", 0.5, jugador=j["ceballos"]): ("anulada", None),  # 0 minutos
         # equipo
         L("equipo", "corners", 6.5, equipo=rm): ("verde", 7),
-        L("equipo", "tarjetas", 3.5, equipo=bar): ("verde", 4),
+        L("equipo", "tarjetas", 2.5, equipo=bar): ("verde", 3),
         L("equipo", "goles_1p", 1.5, "menos", equipo=rm): ("verde", 1),
         L("equipo", "remates_puerta", 3.5, equipo=bar): ("rojo", 3),
         # partido
         L("partido", "goles_total", 2.5): ("verde", 3),
         L("partido", "btts", 0.5): ("verde", 1),
         L("partido", "corners_total", 11.5, "menos"): ("verde", 11),
-        L("partido", "tarjetas_total", 6.5, "menos"): ("verde", 6),
+        L("partido", "tarjetas_total", 5.5, "menos"): ("verde", 5),
         L("partido", "faltas_total", 26.5): ("rojo", 26),
         L("partido", "goles_1p_total", 2.0): ("anulada", 2),
     }

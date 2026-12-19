@@ -38,7 +38,7 @@ cambia las tres: `supabase/migrations`, `etl/futbol_etl/mercados.py`, `web/src/l
 | `faltas_cometidas` | Faltas | `faltas_cometidas` |
 | `faltas_recibidas` | Faltas recibidas | `faltas_recibidas` |
 | `entradas` | Entradas | `entradas` |
-| `tarjetas` | Tarjetas | `amarillas + rojas` (cada tarjeta cuenta 1) |
+| `tarjetas` | Tarjetas | `amarillas + rojas` (cada tarjeta cuenta 1; **máx. 1 amarilla y 1 roja por jugador**: la 2ª amarilla cuenta sólo como roja ⇒ amarilla + doble amarilla = 2 tarjetas) |
 | `goles` | Goles | `goles` |
 | `asistencias` | Asistencias | `asistencias` |
 | `goles_asistencias` | Goles/Asist. | `goles + asistencias` |

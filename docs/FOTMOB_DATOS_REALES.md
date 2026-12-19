@@ -46,8 +46,11 @@ positionId?, stats:[{key, stats:{"<Título>": {key, stat:{value, total?, type}}}
   xg/xgot ausentes = `0.0`. Sólo si falta el bloque `playerStats` entero → `stats_completas = false`.
 - **Tarjetas de jugador**: no están en `playerStats`. Tomarlas de `lineup.*.starters/subs[].performance.events[]`
   (`yellowCard`, `redCard`, variantes de doble amarilla como `yellowRedCard`) y/o de los eventos
-  de tarjeta de `matchFacts.events`. Convención: doble amarilla = `amarillas +1` y `rojas +1`
-  (coherente con `red_cards` del equipo). Totales de equipo: `yellow_cards` / `red_cards`.
+  de tarjeta de `matchFacts.events`. Convención (corregida tras probar en vivo): **máx. 1 amarilla y 1 roja por jugador**; la
+  segunda amarilla (`YellowRed`) cuenta sólo como roja ⇒ amarilla + doble amarilla = 2 tarjetas.
+  Totales de equipo = máximo entre `yellow_cards`/`red_cards` y la suma de sus jugadores: en vivo,
+  FotMob dio al Celta `yellow_cards = 3` omitiendo la 1ª amarilla de Aleix Febas (expulsado).
+  Fixture completo descargado en vivo: `etl/tests/fixtures/fotmob_live_match_5868165.json`.
 
 ### Alineaciones
 `content.lineup {lineupType, homeTeam/awayTeam {id, formation, starters[], subs[]}}`.
@@ -57,7 +60,14 @@ positionId?, stats:[{key, stats:{"<Título>": {key, stat:{value, total?, type}}}
 - Posición: `usualPlayingPositionId` / `usualPosition` → 0 = POR, 1 = DEF, 2 = MED, 3 = DEL.
   `positionId` es un código de casilla detallado: usarlo sólo si falta el habitual. `isGoalkeeper` ⇒ POR.
 
-## Acceso de respaldo (notas del usuario)
+## Acceso de respaldo (notas del usuario, verificado en vivo el 19/12/2026)
+- En vivo, `/api/leagues` y `/api/matchDetails` devolvieron **404**; el respaldo HTML funcionó
+  para las 7 ligas.
+- **No usar `pageUrl` tal cual para el partido**: su id va tras `#`, que nunca llega al servidor;
+  `/matches/<cruce>/<código>` sirve el último/próximo partido entre esos equipos (otro partido).
+  Usar `https://www.fotmob.com/match/<id>` (o la página del cruce con `?matchId=<id>`) y
+  comprobar siempre que `general.matchId` es el pedido.
+
 La API REST a veces devuelve 403/404. En ese caso: GET normal de la página pública
 (`https://www.fotmob.com/leagues/{id}/overview/{seopath}` o `https://www.fotmob.com{pageUrl}`) y
 extraer el JSON de `<script id="__NEXT_DATA__" type="application/json">` → `props.pageProps`

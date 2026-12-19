@@ -226,9 +226,11 @@ def test_respaldo_html_liga_y_partido(real):
         d = prov.detalle_partido("fotmob:5868165")
     assert d.arbitro.fuente_id == "fotmob:ref:1001069867"
     assert d.stats_local.total.remates == 21
-    # Se pidió primero la API (403) y después la página pública, sin el fragmento '#...'
+    # Se pidió primero la API (403), después /match/<id> (aquí sin página) y por último la
+    # página del cruce SIN el fragmento '#...' (que nunca llega al servidor) y con ?matchId=
     assert any("/api/matchDetails" in r for r in web.rutas)
-    assert web.rutas[-1] == "https://www.fotmob.com/matches/espanyol-vs-celta-vigo/abc123"
+    assert any(r.endswith("/match/5868165") for r in web.rutas)
+    assert web.rutas[-1] == "https://www.fotmob.com/matches/espanyol-vs-celta-vigo/abc123?matchId=5868165"
 
 
 def test_respaldo_html_partido_sin_pageurl_usa_ruta_generica(real):
@@ -279,3 +281,41 @@ def test_extraer_next_data_casos(real):
         extraer_next_data('<script id="__NEXT_DATA__">{no json</script>', es_partido)
     with pytest.raises(ErrorProveedor, match="reconocibles"):
         extraer_next_data(_html_next_data({"nada": 1}), es_partido)
+
+
+# ---------------------------------------------------------------------------
+# Partido completo descargado EN VIVO de FotMob (19/12/2026, página /match/5868165,
+# recortado a general/header/content.{matchFacts,stats,playerStats,lineup}).
+# Fija el comportamiento con datos reales completos, no recortados.
+# ---------------------------------------------------------------------------
+
+_LIVE = json.loads((FIXTURES / "fotmob_live_match_5868165.json").read_text(encoding="utf-8"))
+
+
+def test_live_partido_completo():
+    d = parsear_detalle(copy.deepcopy(_LIVE), "fotmob:5868165")
+    assert (d.local.nombre, d.visitante.nombre) == ("Espanyol", "Celta Vigo")
+    assert (d.goles_local, d.goles_visitante) == (1, 1)
+    assert (d.goles_local_1p, d.goles_visitante_1p) == (1, 0)  # de los eventos reales
+    assert d.arbitro.fuente_id == "fotmob:ref:1001069867"
+    assert len(d.jugadores) == 46 and sum(j.es_titular for j in d.jugadores) == 22
+    L, V = d.stats_local.total, d.stats_visitante.total
+    assert (L.remates, V.remates, L.corners, V.corners) == (21, 13, 11, 7)
+
+
+def test_live_doble_amarilla_cuenta_maximo_dos_tarjetas():
+    """Aleix Febas: amarilla + segunda amarilla (YellowRed) ⇒ 1 amarilla + 1 roja.
+
+    FotMob da al Celta yellow_cards=3 (omite la primera amarilla del expulsado) mientras sus
+    jugadores suman 4 amarillas: el total de equipo debe ser coherente con sus jugadores.
+    """
+    d = parsear_detalle(copy.deepcopy(_LIVE), "fotmob:5868165")
+    tarj = {j.jugador.nombre: (j.amarillas, j.rojas) for j in d.jugadores if j.amarillas or j.rojas}
+    assert tarj["Aleix Febas"] == (1, 1)
+    assert all(a <= 1 and r <= 1 for a, r in tarj.values())
+    L, V = d.stats_local.total, d.stats_visitante.total
+    for st, local in ((L, True), (V, False)):
+        suyos = [j for j in d.jugadores if j.es_local is local]
+        assert st.amarillas == sum(j.amarillas for j in suyos)
+        assert st.rojas == sum(j.rojas for j in suyos)
+    assert (L.amarillas, L.rojas, V.amarillas, V.rojas) == (2, 0, 4, 1)

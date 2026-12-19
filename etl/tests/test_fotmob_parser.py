@@ -100,7 +100,8 @@ def test_detalle_completo_stats_equipo_y_periodos(fx):
     assert (L.total.remates_puerta, V.total.remates_puerta) == (6, 3)
     assert (L.total.corners, V.total.corners) == (7, 4)
     assert (L.total.faltas, V.total.faltas) == (12, 14)
-    assert (L.total.amarillas, L.total.rojas, V.total.amarillas, V.total.rojas) == (2, 0, 3, 1)
+    # visitante: Araújo amarilla + doble amarilla (1+1) y De Jong amarilla ⇒ 2 amarillas, 1 roja
+    assert (L.total.amarillas, L.total.rojas, V.total.amarillas, V.total.rojas) == (2, 0, 2, 1)
     assert L.primera_parte.corners == 3 and L.segunda_parte.corners == 4
     assert V.primera_parte.remates == 5 and V.segunda_parte.rojas == 1
 
@@ -117,8 +118,8 @@ def test_detalle_completo_jugadores(fx):
     assert belli.asistencias == 1 and belli.minutos == 88 and belli.posicion == "MED"
     araujo = _jug(d, "Ronald Araújo")
     assert not araujo.es_local
-    # amarilla + doble amarilla: la doble amarilla suma amarillas +1 y rojas +1
-    assert (araujo.amarillas, araujo.rojas) == (2, 1)
+    # amarilla + doble amarilla ⇒ 1 amarilla + 1 roja (la 2ª amarilla cuenta sólo como roja; máx. 2 tarjetas)
+    assert (araujo.amarillas, araujo.rojas) == (1, 1)
     assert araujo.entradas == 3 and araujo.faltas_cometidas == 3
     rodrygo = _jug(d, "Rodrygo")
     assert rodrygo.es_titular is False and rodrygo.minutos == 20
@@ -269,7 +270,7 @@ def test_tarjetas_desde_performance_events_si_no_hay_eventos(fx):
     data = fx("fotmob_match_4800001.json")
     data["content"]["matchFacts"]["events"] = None
     d = parsear_detalle(data)
-    assert (_jug(d, "Ronald Araújo").amarillas, _jug(d, "Ronald Araújo").rojas) == (2, 1)
+    assert (_jug(d, "Ronald Araújo").amarillas, _jug(d, "Ronald Araújo").rojas) == (1, 1)
     assert _jug(d, "Aurélien Tchouaméni").amarillas == 1
     assert _jug(d, "Kylian Mbappé").amarillas == 0
     assert d.goles_local_1p is None  # sin eventos ni halfTimeScore y marcador ≠ 0-0 -> NULL
@@ -284,7 +285,7 @@ def test_tarjetas_eventos_sin_tarjetas_completa_con_alineacion(fx):
     ev = data["content"]["matchFacts"]["events"]
     ev["events"] = [e for e in ev["events"] if e.get("type") != "Card"]
     d = parsear_detalle(data)
-    assert (_jug(d, "Ronald Araújo").amarillas, _jug(d, "Ronald Araújo").rojas) == (2, 1)
+    assert (_jug(d, "Ronald Araújo").amarillas, _jug(d, "Ronald Araújo").rojas) == (1, 1)
     assert _jug(d, "Aurélien Tchouaméni").amarillas == 1
     assert _jug(d, "Kylian Mbappé").amarillas == 0
     assert d.goles_local_1p == 1  # el descanso sigue saliendo de los eventos
@@ -293,7 +294,7 @@ def test_tarjetas_eventos_sin_tarjetas_completa_con_alineacion(fx):
 def test_tarjetas_eventos_y_alineacion_no_se_suman_dos_veces(fx):
     data = fx("fotmob_match_4800001.json")
     d = parsear_detalle(data)  # el fixture trae las tarjetas en ambas fuentes
-    assert (_jug(d, "Ronald Araújo").amarillas, _jug(d, "Ronald Araújo").rojas) == (2, 1)
+    assert (_jug(d, "Ronald Araújo").amarillas, _jug(d, "Ronald Araújo").rojas) == (1, 1)
     assert _jug(d, "Aurélien Tchouaméni").amarillas == 1
     assert (d.stats_local.total.amarillas, d.stats_visitante.total.rojas) == (2, 1)
 
