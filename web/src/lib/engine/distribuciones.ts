@@ -107,15 +107,30 @@ export function clamp01(x: number): number {
  *   φ = Σ (xᵢ − eᵢ)² / eᵢ / (n − 1),  eᵢ = tasa · exposiciónᵢ
  * donde la tasa se estima con los propios datos (Σx / Σexposición).
  * Con menos de 4 observaciones o media nula devuelve 1 (sin evidencia de sobredispersión).
+ *
+ * `exposicionMinima` descarta observaciones de exposición baja (p. ej. un cameo de 1′):
+ * con eᵢ ≈ 0,02 un único evento aportaría ~40 a χ² y dispararía φ hasta el tope.
  */
-export function estimarDispersion(conteos: readonly number[], exposiciones?: readonly number[]): number {
-  const n = conteos.length;
+export function estimarDispersion(
+  conteos: readonly number[],
+  exposiciones?: readonly number[],
+  exposicionMinima = 0,
+): number {
+  const exp0 = exposiciones ?? conteos.map(() => 1);
+  const xs: number[] = [];
+  const exp: number[] = [];
+  for (let i = 0; i < conteos.length; i++) {
+    const e = exp0[i];
+    if (!Number.isFinite(e) || e <= 0 || e < exposicionMinima || !Number.isFinite(conteos[i])) continue;
+    xs.push(conteos[i]);
+    exp.push(e);
+  }
+  const n = xs.length;
   if (n < 4) return 1;
-  const exp = exposiciones ?? conteos.map(() => 1);
   let sx = 0;
   let se = 0;
   for (let i = 0; i < n; i++) {
-    sx += conteos[i];
+    sx += xs[i];
     se += exp[i];
   }
   if (sx <= 0 || se <= 0) return 1;
@@ -125,7 +140,7 @@ export function estimarDispersion(conteos: readonly number[], exposiciones?: rea
   for (let i = 0; i < n; i++) {
     const e = tasa * exp[i];
     if (e <= 0) continue;
-    chi += (conteos[i] - e) ** 2 / e;
+    chi += (xs[i] - e) ** 2 / e;
     validos++;
   }
   if (validos < 4) return 1;

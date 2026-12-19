@@ -161,7 +161,18 @@ describe("racha vs realidad", () => {
     expect(r.u7.aciertos).toBe(3);
     expect(r.rachaFloja).toBe(true);
   });
+  it("'< 4/7' salta un partido sin dato y cuenta los push como no acierto", () => {
+    const r = rachaVsRealidad([0, 0, 0, null, 0, 0, 0, 1, 1, 1, 1, 1], 0.5, "mas");
+    expect(r.aciertosUltimos7).toBe(1); // el 7º con dato es el primer 1
+    expect(r.rachaFloja).toBe(true);
+    // línea entera 1: tres push (valor 1) y dos aciertos en los últimos 7 ⇒ 2/7
+    const push = rachaVsRealidad([1, 1, 1, 0, 0, 2, 2, 2, 2, 2], 1, "mas");
+    expect(push.aciertosUltimos7).toBe(2);
+    expect(push.rachaFloja).toBe(true);
+    expect(rachaVsRealidad([1, 1, 1, 1, null, 0, 0, 0], 0.5, "mas").rachaFloja).toBe(false);
+  });
   it("con menos de 7 partidos no evalúa '< 4/7'", () => {
+    expect(rachaVsRealidad([0, 0, 0, null, 0, 0, 0], 0.5, "mas").rachaFloja).toBe(false);
     expect(rachaVsRealidad([0, 0, 0], 0.5, "mas").rachaFloja).toBe(false);
   });
 });

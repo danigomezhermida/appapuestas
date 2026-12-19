@@ -88,7 +88,9 @@ export function Segmentado<T extends string>({
               onClick={() => onCambio(o.clave)}
               onKeyDown={(e) => mover(e, i)}
               className={cx(
-                "shrink-0 whitespace-nowrap font-medium transition-colors duration-150 focus-visible:outline-offset-0",
+                // En la fila desplazable (overflow-x) el anillo exterior se recortaría: va por dentro.
+                "shrink-0 whitespace-nowrap font-medium transition-colors duration-150",
+                desplazable ? "focus-visible:outline-offset-[-2px]" : "focus-visible:outline-offset-0",
                 tamano === "sm" ? "h-10 px-3 text-xs lg:h-7 lg:px-2.5" : "h-10 px-3 text-sm lg:h-8",
                 desplazable
                   ? cx(
@@ -140,13 +142,14 @@ export function StepperLinea({
       <span id={id} className={ocultarEtiqueta ? "sr-only" : "mb-1.5 block text-xs font-medium text-texto-3"}>
         {etiqueta}
       </span>
-      <div role="group" aria-labelledby={id} className="inline-flex h-11 items-stretch overflow-hidden rounded-lg border border-borde bg-superficie lg:h-8">
+      {/* Sin overflow-hidden: recortaría el anillo de foco de − / + (WCAG 2.4.7). */}
+      <div role="group" aria-labelledby={id} className="inline-flex h-11 items-stretch rounded-lg border border-borde bg-superficie lg:h-8">
         <button
           type="button"
           onClick={() => cambiar(-1)}
           disabled={valor - paso < min - 1e-9}
           aria-label={`Bajar línea a ${formatNumeroCompacto(Math.max(min, valor - paso), 1)}`}
-          className="flex w-10 items-center justify-center text-lg leading-none text-texto-2 transition-colors hover:bg-superficie-2 hover:text-texto disabled:cursor-not-allowed disabled:opacity-40 lg:w-8"
+          className="flex w-10 items-center justify-center rounded-l-[7px] text-lg leading-none text-texto-2 transition-colors hover:bg-superficie-2 hover:text-texto disabled:cursor-not-allowed disabled:opacity-40 lg:w-8"
         >
           −
         </button>
@@ -162,7 +165,7 @@ export function StepperLinea({
           onClick={() => cambiar(1)}
           disabled={valor + paso > max + 1e-9}
           aria-label={`Subir línea a ${formatNumeroCompacto(Math.min(max, valor + paso), 1)}`}
-          className="flex w-10 items-center justify-center text-lg leading-none text-texto-2 transition-colors hover:bg-superficie-2 hover:text-texto disabled:cursor-not-allowed disabled:opacity-40 lg:w-8"
+          className="flex w-10 items-center justify-center rounded-r-[7px] text-lg leading-none text-texto-2 transition-colors hover:bg-superficie-2 hover:text-texto disabled:cursor-not-allowed disabled:opacity-40 lg:w-8"
         >
           +
         </button>
@@ -201,8 +204,10 @@ export function Interruptor({
       >
         <span
           className={cx(
-            "absolute top-0.5 size-3 rounded-full bg-white shadow transition-transform duration-150",
-            activo ? "translate-x-3.5" : "translate-x-0.5",
+            // Anclado a la izquierda del carril (28 px): apagado a la izquierda, encendido a la derecha
+            // (28 − 12 − 2·2 = 12 px = translate-x-3).
+            "absolute top-0.5 left-0.5 size-3 rounded-full bg-white shadow transition-transform duration-150",
+            activo ? "translate-x-3" : "translate-x-0",
           )}
         />
       </span>
@@ -237,7 +242,7 @@ export function Selector({
         id={id}
         value={valor}
         onChange={(e) => onCambio(e.target.value)}
-        className="h-10 w-full min-w-0 rounded-lg border border-borde bg-superficie px-2 text-sm text-texto [color-scheme:dark] hover:border-borde-fuerte lg:h-8"
+        className="h-10 w-full min-w-0 rounded-lg border border-borde bg-superficie px-2 text-base text-texto [color-scheme:dark] hover:border-borde-fuerte lg:h-8 lg:text-sm"
       >
         {opciones.map((o) => (
           <option key={o.valor} value={o.valor}>

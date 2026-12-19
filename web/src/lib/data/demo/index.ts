@@ -40,8 +40,7 @@ import {
 } from "../fuente";
 import {
   generarBase,
-  generarTemporadaActual,
-  generarTemporadaAnterior,
+  generarTemporada,
   LIGAS_DEMO,
   type Base,
   type PartidoGenerado,
@@ -82,10 +81,8 @@ class Universo {
     const k = `${ligaId}|${temporada}`;
     let t = this.temporadas.get(k);
     if (t) return t;
-    let gen: TemporadaGenerada;
-    if (temporada === this.base.temporadaActual) gen = generarTemporadaActual(this.base, ligaId);
-    else if (temporada === this.base.temporadaAnterior) gen = generarTemporadaAnterior(this.base, ligaId);
-    else return null;
+    if (temporada !== this.base.temporadaActual && temporada !== this.base.temporadaAnterior) return null;
+    const gen: TemporadaGenerada = generarTemporada(this.base, ligaId, temporada);
     const porJugador = new Map<number, StatsJugadorPartido[]>();
     const porEquipo = new Map<number, StatsEquipoPartido[]>();
     for (const pg of gen.partidos) {
@@ -360,13 +357,16 @@ export class DemoDataSource implements DataSource {
     const tipo = p.tipo_once;
     const t = Date.parse(p.fecha_utc);
     const actualizado = new Date(tipo === "oficial" ? t - 60 * 60_000 : Math.min(t - 20 * 3600_000, Date.parse(u.base.actualizadoEn))).toISOString();
-    return pg.convocatoria.map((c) => ({
+    return (tipo === "oficial" ? pg.convocatoria : pg.previsto).map((c) => ({
       ...c,
       tipo,
-      prob_titular: tipo === "oficial" ? (c.es_titular ? 1 : 0) : c.prob_titular,
       actualizado_en: actualizado,
       jugador: u.jugadorPorId.get(c.jugador_id) as Jugador,
     }));
+  }
+
+  async getOncesPartidos(partidoIds: number[]): Promise<OnceDetalle[]> {
+    return (await Promise.all([...new Set(partidoIds)].map((id) => this.getOnces(id)))).flat();
   }
 
   async getOncesJugador(jugadorId: number, partidoIds: number[]): Promise<PartidoOnce[]> {
@@ -413,18 +413,20 @@ export class DemoDataSource implements DataSource {
     return res.sort(porFechaDesc);
   }
 
-  async getStatsJugadoresLiga(ligaId: number, temporada: string): Promise<StatsJugadorPartido[]> {
+  async getStatsJugadoresLiga(ligaId: number, temporada: string, antes?: string): Promise<StatsJugadorPartido[]> {
     const idx = this.u().temporada(ligaId, temporada);
     if (!idx) return [];
-    return idx.gen.partidos.filter((pg) => this.completo(pg)).flatMap((pg) => pg.statsJugador);
+    return idx.gen.partidos
+      .filter((pg) => this.completo(pg) && (!antes || pg.partido.fecha_utc < antes))
+      .flatMap((pg) => pg.statsJugador);
   }
 
   private cachePrior = new Map<string, PriorPosicionLiga>();
-  async getPriorPosicion(ligaId: number, temporada: string): Promise<PriorPosicionLiga> {
-    const k = `${this.u().base.hoy}|${ligaId}|${temporada}`;
+  async getPriorPosicion(ligaId: number, temporada: string, antes?: string): Promise<PriorPosicionLiga> {
+    const k = `${this.u().base.hoy}|${ligaId}|${temporada}|${antes ?? ""}`;
     let p = this.cachePrior.get(k);
     if (!p) {
-      p = calcularPriorPosicion(await this.getStatsJugadoresLiga(ligaId, temporada));
+      p = calcularPriorPosicion(await this.getStatsJugadoresLiga(ligaId, temporada, antes));
       this.cachePrior.set(k, p);
     }
     return p;
@@ -448,6 +450,10 @@ export class DemoDataSource implements DataSource {
       res.push(...this.statsEquipoVisibles(u.temporada(ligaId, temporada)?.porEquipo.get(id)));
     }
     return res.sort(porFechaDesc);
+  }
+
+  async getStatsEquiposLiga(ligaId: number, temporada: string, antes?: string): Promise<StatsEquipoPartido[]> {
+    return this.filasLiga(ligaId, temporada).filter((f) => !antes || f.fecha_utc < antes);
   }
 
   async getStatsPartido(partidoId: number) {
@@ -504,10 +510,10 @@ export class DemoDataSource implements DataSource {
     return v ?? null;
   }
 
-  async getUltimosPartidosArbitro(arbitroId: number, limite = 10, temporada?: string): Promise<PartidoArbitro[]> {
+  async getUltimosPartidosArbitro(arbitroId: number, limite = 10, temporada?: string, antes?: string): Promise<PartidoArbitro[]> {
     const u = this.u();
     return this.partidosArbitro(arbitroId, temporada ? [temporada] : u.temporadasDisponibles())
-      .filter((pg) => this.completo(pg))
+      .filter((pg) => this.completo(pg) && (!antes || pg.partido.fecha_utc < antes))
       .sort((a, b) => b.partido.fecha_utc.localeCompare(a.partido.fecha_utc))
       .slice(0, limite)
       .map((pg) => ({
@@ -519,10 +525,10 @@ export class DemoDataSource implements DataSource {
       }));
   }
 
-  async getMediasArbitrajeLiga(ligaId: number, temporada: string): Promise<MediasArbitrajeLiga | null> {
+  async getMediasArbitrajeLiga(ligaId: number, temporada: string, antes?: string): Promise<MediasArbitrajeLiga | null> {
     const idx = this.u().temporada(ligaId, temporada);
     if (!idx) return null;
-    const pgs = idx.gen.partidos.filter((pg) => this.completo(pg));
+    const pgs = idx.gen.partidos.filter((pg) => this.completo(pg) && (!antes || pg.partido.fecha_utc < antes));
     return calcularMediasArbitrajeLiga(
       pgs.map((pg) => pg.partido),
       new Map(pgs.map((pg) => [pg.partido.id, pg.statsEquipo])),

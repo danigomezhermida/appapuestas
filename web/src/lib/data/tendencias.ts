@@ -21,6 +21,7 @@ import { temporadaAnterior } from "../temporada";
 import { tiposCompeticion } from "./competicion";
 import type { Equipo, Liga, PartidoOnce, StatsEquipoPartido, StatsJugadorPartido, VEquipoTemporada, VLigaMedias } from "../types";
 import type { DataSource, PartidoDetalle } from "./fuente";
+import { muestraAnterior, type MuestraAnterior } from "../partido";
 
 export interface EquipoResumen {
   id: number;
@@ -44,6 +45,8 @@ export type TendenciaConModelo = Tendencia & {
   /** Probabilidad de push (línea entera); 0 con líneas x,5. */
   p_push: number;
   muestra_modelo: number | null;
+  /** Muestra de la temporada anterior si entró en el prior del modelo (null si no). */
+  muestra_anterior: MuestraAnterior | null;
 };
 
 export interface ResultadoTendencias {
@@ -79,9 +82,28 @@ function estadoOnce(once: PartidoOnce | undefined): { estado: EstadoOnce; prob_t
   return { estado: "desconocido", prob_titular: once.prob_titular ?? (once.es_titular ? 0.85 : 0.15) };
 }
 
-export async function cargarTendencias(ds: DataSource, f: FiltrosTendencias): Promise<ResultadoTendencias> {
+/**
+ * Quita de un resultado (posiblemente cacheado) los partidos que ya han empezado según la
+ * hora actual: la caché se calculó antes y no debe listarlos como «próximos».
+ */
+export function sinPartidosEmpezados(r: ResultadoTendencias, ahora: Date): ResultadoTendencias {
+  const t = ahora.getTime();
+  const futuro = (fecha: string) => Date.parse(fecha) > t;
+  const items = r.items.filter((x) => futuro(x.proximo.fecha_utc));
+  const partidos = r.partidos.filter((p) => futuro(p.fecha_utc));
+  if (items.length === r.items.length && partidos.length === r.partidos.length) return r;
+  return {
+    ...r,
+    partidos,
+    items,
+    total: Math.max(items.length, r.total - (r.items.length - items.length)),
+    partidosAnalizados: Math.max(0, r.partidosAnalizados - (r.partidos.length - partidos.length)),
+  };
+}
+
+export async function cargarTendencias(ds: DataSource, f: FiltrosTendencias, hoyCivil?: string): Promise<ResultadoTendencias> {
   const ahora = ds.ahora();
-  const hoy = fechaMadrid(ahora);
+  const hoy = hoyCivil && /^\d{4}-\d{2}-\d{2}$/.test(hoyCivil) ? hoyCivil : fechaMadrid(ahora);
   const [d1, d2] = diasDelRango(f.dias, hoy, sumarDias);
   const [ligas, enRango] = await Promise.all([ds.getLigas(), ds.getPartidos(rangoDiasMadrid(d1, d2))]);
   const ordenLiga = new Map(ligas.map((l) => [l.id, l.orden]));
@@ -133,14 +155,13 @@ export async function cargarTendencias(ds: DataSource, f: FiltrosTendencias): Pr
   const oncesPorJugador = new Map<number, PartidoOnce>();
 
   if (f.vista === "jugadores") {
+    // Una sola consulta para los onces de todos los partidos (antes, 2 consultas por partido).
     const conOnce = elegidos.filter((p) => p.tipo_once !== "ninguno");
-    const onces = await Promise.all(conOnce.map((p) => ds.getOnces(p.id)));
-    onces.forEach((lista, i) => {
-      for (const o of lista) {
-        const prox = proximos.get(o.equipo_id);
-        if (prox?.partido_id === conOnce[i].id) oncesPorJugador.set(o.jugador_id, o);
-      }
-    });
+    const onces = conOnce.length ? await ds.getOncesPartidos(conOnce.map((p) => p.id)) : [];
+    for (const o of onces) {
+      const prox = proximos.get(o.equipo_id);
+      if (prox?.partido_id === o.partido_id) oncesPorJugador.set(o.jugador_id, o);
+    }
     const resultados = await Promise.all(
       ligaIds.map(async (ligaId) => {
         const ids = porLiga.get(ligaId)!.map((x) => x.equipo_id);
@@ -244,7 +265,13 @@ export async function cargarTendencias(ds: DataSource, f: FiltrosTendencias): Pr
             ligaMedias: ligaTotal,
             once: estadoOnce(oncesPorJugador.get(t.jugador.id)),
           });
-          return { ...t, p: est.p, p_push: probabilidadPush(f.linea, est.p_mas, est.p_menos), muestra_modelo: est.muestra.partidos };
+          return {
+            ...t,
+            p: est.p,
+            p_push: probabilidadPush(f.linea, est.p_mas, est.p_menos),
+            muestra_modelo: est.muestra.partidos,
+            muestra_anterior: muestraAnterior(est.muestra),
+          };
         }
         const filasLiga = filasEquipoPorLiga.get(ligaId) ?? [];
         if (f.mercado === "btts") {
@@ -257,7 +284,7 @@ export async function cargarTendencias(ds: DataSource, f: FiltrosTendencias): Pr
             local: { temporada, filas: filasLiga.filter((x) => x.equipo_id === localId), ligaMedias: ctx.medias, rivalTemporada: totalDe(ctx.equiposTemp, visitId) },
             visitante: { temporada, filas: filasLiga.filter((x) => x.equipo_id === visitId), ligaMedias: ctx.medias, rivalTemporada: totalDe(ctx.equiposTemp, localId) },
           });
-          return { ...t, p: est.p, p_push: probabilidadPush(f.linea, est.p_mas, est.p_menos), muestra_modelo: est.muestra.partidos };
+          return { ...t, p: est.p, p_push: probabilidadPush(f.linea, est.p_mas, est.p_menos), muestra_modelo: est.muestra.partidos, muestra_anterior: null };
         }
         const est = estimarEquipo({
           mercado: f.mercado as MercadoEquipo,
@@ -269,9 +296,9 @@ export async function cargarTendencias(ds: DataSource, f: FiltrosTendencias): Pr
           ligaMedias: ctx.medias,
           rivalTemporada: totalDe(ctx.equiposTemp, t.proximo.rival_id),
         });
-        return { ...t, p: est.p, p_push: probabilidadPush(f.linea, est.p_mas, est.p_menos), muestra_modelo: est.muestra.partidos };
+        return { ...t, p: est.p, p_push: probabilidadPush(f.linea, est.p_mas, est.p_menos), muestra_modelo: est.muestra.partidos, muestra_anterior: null };
       } catch {
-        return { ...t, p: null, p_push: 0, muestra_modelo: null };
+        return { ...t, p: null, p_push: 0, muestra_modelo: null, muestra_anterior: null };
       }
     }),
   );

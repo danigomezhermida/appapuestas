@@ -6,10 +6,14 @@
  *     descarga líneas y banca, fusiona con lo local (última escritura gana, ver fusion.ts),
  *     escribe el resultado local de forma SÍNCRONA tras la descarga (sin pisar ediciones hechas
  *     mientras tanto) y sube/borra lo necesario.
+ *     Datos de OTRA cuenta en este dispositivo (cerró sesión y entra otra): nunca se copian a
+ *     esta cuenta. Las líneas que ya estaban sincronizadas con la otra cuenta (están a salvo en
+ *     ella) se quitan del dispositivo y su banca no se sube; sólo las líneas creadas como
+ *     invitado (nunca sincronizadas) se fusionan, como en el primer inicio de sesión.
  *  2. Write-through: cada cambio local posterior (nueva línea, edición, resolución, borrado,
  *     cambio de banca) se sube tras un breve debounce comparando con la última instantánea.
  */
-import { normalizarBanca, type BancaConfig } from "../engine/banca";
+import { normalizarBanca, restablecerBanca, type BancaConfig } from "../engine/banca";
 import type { Almacen } from "../storage/almacen";
 import type { AlmacenLineas, LineaSeguida } from "../storage/lineas";
 import type { crearAlmacenMetaSync } from "../storage/sincronizacion";
@@ -82,11 +86,21 @@ export class Sincronizador {
 
     // --- Desde aquí, lectura-fusión-escritura local síncrona (sin await) ---
     let meta = almMeta.leer();
+    const leidas = almLineas.leer();
+    let locales = leidas;
+    let bancaLocal = { config: almBanca.leer(), actualizado_en: meta.banca_actualizado_en };
     if (meta.usuario !== this.userId) {
-      // Otra cuenta (o primera vez): lo local se trata como datos de invitado a fusionar.
+      if (meta.usuario !== null) {
+        // Datos de otra cuenta (dispositivo compartido): lo suyo no se sube a ésta.
+        const deOtra = new Set(meta.sincronizadas);
+        locales = leidas.filter((l) => !deOtra.has(l.client_id));
+        // Su banca tampoco: manda la de esta cuenta (o la de por defecto si no tiene).
+        bancaLocal = { config: restablecerBanca(), actualizado_en: null };
+        meta = { ...meta, tombstones: [], banca_actualizado_en: null };
+      }
+      // Primera vez (invitado) u otra cuenta: lo local que queda se fusiona como datos de invitado.
       meta = { ...meta, usuario: this.userId, sincronizadas: [], ultima_sync: null };
     }
-    const locales = almLineas.leer();
     const f = fusionarLineas({
       locales,
       remotas,
@@ -94,7 +108,10 @@ export class Sincronizador {
       sincronizadas: meta.sincronizadas,
       ultimaSync: meta.ultima_sync,
     });
-    const fb = fusionarBanca({ config: almBanca.leer(), actualizado_en: meta.banca_actualizado_en }, bancaRemota);
+    const deOtraCuenta = locales !== leidas;
+    const fbBase = fusionarBanca(bancaLocal, bancaRemota);
+    // Sin banca en la cuenta y con la local de otra cuenta: se usa la de por defecto, sin subirla.
+    const fb = deOtraCuenta && fbBase.subir ? { ...fbBase, subir: false, cambiaLocal: true } : fbBase;
     const ahoraIso = this.reloj().toISOString();
 
     // Instantáneas = lo que quedará en la cuenta (evita que el write-through haga eco).
@@ -108,7 +125,7 @@ export class Sincronizador {
       // Se mantienen los tombstones pendientes hasta confirmar el borrado remoto.
       tombstones: meta.tombstones.filter((x) => f.tombstones.some((y) => y.client_id === x.client_id)),
     });
-    if (JSON.stringify(f.lineas) !== JSON.stringify(locales)) almLineas.reemplazar(f.lineas);
+    if (JSON.stringify(f.lineas) !== JSON.stringify(leidas)) almLineas.reemplazar(f.lineas);
     if (fb.cambiaLocal) almBanca.guardar(fb.config);
 
     // --- Escrituras remotas ---
@@ -124,7 +141,7 @@ export class Sincronizador {
       await this.repo.subirBanca(fb.config, stamp);
       if (!fb.actualizado_en) almMeta.guardar((m) => ({ ...m, banca_actualizado_en: stamp }));
     }
-    const idsLocales = new Set(locales.map((l) => l.client_id));
+    const idsLocales = new Set(leidas.map((l) => l.client_id));
     const descargadas = f.lineas.filter((l) => !idsLocales.has(l.client_id)).length;
     return {
       subidas: f.subir.length - fallidas.length,

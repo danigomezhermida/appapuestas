@@ -103,16 +103,38 @@ export function formatRecord(aciertos: number, total: number): string {
 }
 
 /**
+ * Cuota máxima aceptada. La columna `cuota_manual` es numeric(6,2) (< 10 000), pero una
+ * cuota > 1000 es casi siempre una coma olvidada ('196' por '1,96').
+ */
+export const CUOTA_MAXIMA = 1000;
+
+/**
  * Parsea una cuota escrita por el usuario ('1,96', '1.96', ' 2 ') → número.
- * Devuelve null si no es una cuota decimal válida (> 1).
+ * Devuelve null si no es una cuota decimal válida (1 < cuota ≤ CUOTA_MAXIMA).
+ * Aquí el punto es SIEMPRE decimal (las cuotas no llevan separador de miles).
  */
 export function parseCuota(texto: string | null | undefined): number | null {
   if (texto === null || texto === undefined) return null;
   const limpio = texto.trim().replace(/\s/g, "").replace(",", ".");
   if (!/^\d+(\.\d+)?$/.test(limpio)) return null;
   const n = Number(limpio);
-  if (!Number.isFinite(n) || n <= 1) return null;
+  if (!Number.isFinite(n) || n <= 1 || n > CUOTA_MAXIMA) return null;
   return n;
+}
+
+/**
+ * Parsea un importe en euros escrito en es-ES, donde el punto es separador de miles:
+ * '1.500' → 1500, '12.000,50' → 12000,5, '1,5' → 1,5. Un punto que no agrupa miles
+ * ('1.5', '0.500', '10.25') se lee como decimal, igual que `parseDecimal`.
+ */
+export function parseImporte(texto: string | null | undefined): number | null {
+  if (texto === null || texto === undefined) return null;
+  const limpio = texto.trim().replace(/\s/g, "");
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(limpio)) {
+    const n = Number(limpio.replace(/\./g, "").replace(",", "."));
+    return Number.isFinite(n) ? n : null;
+  }
+  return parseDecimal(limpio);
 }
 
 /** Parsea un número decimal es-ES o con punto. */

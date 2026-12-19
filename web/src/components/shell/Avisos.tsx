@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { IconoAviso } from "@/components/ui/Iconos";
 import { AVISO_RESPONSABLE } from "@/lib/navegacion";
 
@@ -18,6 +19,14 @@ export function AvisoResponsable() {
     <footer className="border-t border-borde px-4 py-4 text-center text-xs text-texto-3">
       <p className="font-medium text-texto-2">{AVISO_RESPONSABLE}</p>
       <p className="mt-1">Esta web no es una casa de apuestas ni acepta apuestas.</p>
+      <p className="mt-1">
+        <Link
+          href="/privacidad"
+          className="-my-3 inline-flex min-h-10 items-center underline-offset-2 hover:text-acento hover:underline lg:my-0 lg:min-h-0"
+        >
+          Privacidad y aviso legal
+        </Link>
+      </p>
     </footer>
   );
 }

@@ -147,6 +147,22 @@ describe("estimarJugador", () => {
     expect(est.distribucion.r).toBeCloseTo(est.mu / (est.distribucion.phi - 1), 10);
   });
 
+  it("un cameo de 1′ con un remate no cambia φ ni la distribución (regresión)", () => {
+    const vals = [2, 2, 1, 3, 2, 2, 1, 3, 2, 2];
+    const titular = serieJugador(vals.map((r) => ({ remates: r, minutos: 90, es_titular: true })));
+    const e = { mercado: "remates" as const, linea: 1.5, priorPosicion90: 2 };
+    const sin = estimarJugador(base({ ...e, filas: titular }));
+    const cameo = serieJugador([{ remates: 1, minutos: 1, es_titular: false }]).map((f) => ({
+      ...f,
+      fecha_utc: "2026-12-01T20:00:00.000Z",
+      partido_id: 9999,
+    }));
+    const con = estimarJugador(base({ ...e, filas: [...titular, ...cameo] }));
+    expect(sin.distribucion.tipo).toBe("poisson");
+    expect(con.distribucion.tipo).toBe("poisson");
+    expect(Math.abs(con.p - sin.p)).toBeLessThan(0.05);
+  });
+
   it("sin datos usa el prior por defecto de la posición", () => {
     const est = estimarJugador(base({ filas: [], priorPosicion90: null, posicion: "DEF", mercado: "entradas", linea: 1.5 }));
     expect(est.factores.tasa90_final).toBeCloseTo(PRIOR_POSICION_DEFECTO.DEF.entradas, 10);

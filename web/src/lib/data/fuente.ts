@@ -122,6 +122,8 @@ export interface DataSource {
   getProximoPartidoJugador(jugadorId: number): Promise<ProximoPartidoJugador | null>;
   /** Onces (previstos u oficiales) de un partido. */
   getOnces(partidoId: number): Promise<OnceDetalle[]>;
+  /** Onces de varios partidos de una vez (evita N+1 consultas en Tendencias). */
+  getOncesPartidos(partidoIds: number[]): Promise<OnceDetalle[]>;
   /** Filas de once de un jugador en varios partidos. */
   getOncesJugador(jugadorId: number, partidoIds: number[]): Promise<PartidoOnce[]>;
 
@@ -130,14 +132,23 @@ export interface DataSource {
   getStatsJugador(jugadorId: number, temporadas: string[]): Promise<StatsJugadorPartido[]>;
   /** Filas de jugadores de varios equipos (Tendencias), más reciente primero. */
   getStatsJugadoresEquipos(equipoIds: number[], temporada: string): Promise<StatsJugadorPartido[]>;
-  /** Todas las filas de jugador de una liga y temporada. */
-  getStatsJugadoresLiga(ligaId: number, temporada: string): Promise<StatsJugadorPartido[]>;
-  /** Tasas por 90 por posición de una liga y temporada (prior del modelo). */
-  getPriorPosicion(ligaId: number, temporada: string): Promise<PriorPosicionLiga>;
+  /** Todas las filas de jugador de una liga y temporada (con `antes`, sólo fecha_utc < antes). */
+  getStatsJugadoresLiga(ligaId: number, temporada: string, antes?: string): Promise<StatsJugadorPartido[]>;
+  /**
+   * Tasas por 90 por posición de una liga y temporada (prior del modelo). Con `antes` (ISO),
+   * sólo con partidos anteriores: «foto» pre-partido sin datos posteriores al inicio.
+   */
+  getPriorPosicion(ligaId: number, temporada: string, antes?: string): Promise<PriorPosicionLiga>;
   /** Filas de un equipo (temporadas indicadas), más reciente primero. */
   getStatsEquipo(equipoId: number, temporadas: string[]): Promise<StatsEquipoPartido[]>;
   /** Filas de varios equipos en una temporada (Tendencias de equipos), más reciente primero. */
   getStatsEquipos(equipoIds: number[], temporada: string): Promise<StatsEquipoPartido[]>;
+  /**
+   * Filas de equipo de una liga y temporada (sólo partidos de esa liga), opcionalmente sólo
+   * las de partidos con fecha_utc < `antes`: base para recalcular v_equipo_temporada y
+   * v_liga_medias «a fecha» sin datos posteriores.
+   */
+  getStatsEquiposLiga(ligaId: number, temporada: string, antes?: string): Promise<StatsEquipoPartido[]>;
   /** Filas de equipo y jugador de un partido. */
   getStatsPartido(partidoId: number): Promise<{ equipos: StatsEquipoPartido[]; jugadores: StatsJugadorPartido[] }>;
 
@@ -148,10 +159,13 @@ export interface DataSource {
   /** v_liga_medias (total/local/visitante). */
   getLigaMedias(ligaId: number, temporada: string): Promise<VLigaMedias[]>;
   getArbitroTemporada(arbitroId: number, temporada: string): Promise<VArbitroTemporada | null>;
-  /** Últimos partidos pitados (con stats completas), más reciente primero; opcionalmente de una temporada. */
-  getUltimosPartidosArbitro(arbitroId: number, limite?: number, temporada?: string): Promise<PartidoArbitro[]>;
-  /** Medias por partido de faltas, tarjetas y penaltis de toda una liga y temporada. */
-  getMediasArbitrajeLiga(ligaId: number, temporada: string): Promise<MediasArbitrajeLiga | null>;
+  /**
+   * Últimos partidos pitados (con stats completas), más reciente primero; opcionalmente de una
+   * temporada y sólo anteriores a `antes` (ISO, exclusivo).
+   */
+  getUltimosPartidosArbitro(arbitroId: number, limite?: number, temporada?: string, antes?: string): Promise<PartidoArbitro[]>;
+  /** Medias por partido de faltas, tarjetas y penaltis de una liga y temporada (con `antes`, sólo partidos anteriores). */
+  getMediasArbitrajeLiga(ligaId: number, temporada: string, antes?: string): Promise<MediasArbitrajeLiga | null>;
   getEstadoSync(): Promise<VEstadoSync[]>;
 
   // Búsqueda y resolución

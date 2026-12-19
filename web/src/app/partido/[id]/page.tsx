@@ -221,7 +221,10 @@ function PanelEquipos({ d, partido }: { d: DatosPartido; partido: PartidoCalcula
       <Tarjeta className="p-4">
         <header className="mb-3">
           <h2 className="text-sm font-semibold text-texto">Local en casa vs visitante fuera</h2>
-          <p className="text-xs text-texto-3">Media por partido · temporada {etiquetaTemporada(d.temporada)} · solo liga</p>
+          <p className="text-xs text-texto-3">
+            Media por partido · temporada {etiquetaTemporada(d.temporada)} · solo liga
+            {d.empezado ? " · solo partidos anteriores a este" : ""}
+          </p>
         </header>
         <div className="mb-3">
           <LeyendaEnfrentadas
@@ -292,9 +295,12 @@ function PanelArbitro({ d }: { d: DatosPartido }) {
           </Link>
         </header>
         <MediasArbitro temporada={d.temporada} datos={a.temporada} liga={a.liga} ligaNombre={d.partido.liga.nombre} />
+        {d.empezado ? (
+          <p className="mt-2 text-[11px] text-texto-3">Medias con los partidos anteriores a este (sin este ni los posteriores).</p>
+        ) : null}
       </Tarjeta>
       <Tarjeta className="p-4">
-        <h2 className="mb-2 text-sm font-semibold text-texto">Últimos partidos pitados</h2>
+        <h2 className="mb-2 text-sm font-semibold text-texto">{d.empezado ? "Partidos pitados antes de este" : "Últimos partidos pitados"}</h2>
         <ListaPartidosArbitro partidos={a.ultimos} />
       </Tarjeta>
     </div>

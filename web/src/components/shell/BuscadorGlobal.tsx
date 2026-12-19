@@ -105,10 +105,20 @@ export function BuscadorGlobal({ autoFocus = false, grande = false }: { autoFocu
     (o: Opcion) => {
       setAbierto(false);
       setQ("");
+      // El foco no se queda en el buscador: el lector de pantalla entra en el contenido de la
+      // nueva página y '/' o cualquier tecla no vuelven a escribir en la caja.
+      input.current?.blur();
+      document.getElementById("contenido")?.focus({ preventScroll: true });
       router.push(o.href);
     },
     [router],
   );
+
+  // Mantiene visible la opción activa al moverse con ↑/↓ (la lista tiene scroll propio).
+  useEffect(() => {
+    if (activa < 0) return;
+    document.getElementById(`${id}-op-${activa}`)?.scrollIntoView({ block: "nearest" });
+  }, [activa, id]);
 
   const termino = q.trim();
   const visibles = termino.length >= 2 ? opciones : [];
@@ -195,7 +205,7 @@ export function BuscadorGlobal({ autoFocus = false, grande = false }: { autoFocu
           }}
           onFocus={() => setAbierto(true)}
           onKeyDown={onKeyDown}
-          className="h-full w-full min-w-0 bg-transparent text-sm text-texto placeholder:text-texto-3 focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="h-full w-full min-w-0 bg-transparent text-base lg:text-sm text-texto placeholder:text-texto-3 focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         {q ? (
           <button

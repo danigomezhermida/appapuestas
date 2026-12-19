@@ -211,18 +211,31 @@ describe("Sincronizador", () => {
     expect(repo.filas.has(l.client_id)).toBe(true);
   });
 
-  it("si inicia sesión otra cuenta en el mismo dispositivo no borra nada por 'sincronizadas' ajenas", async () => {
+  it("si inicia sesión otra cuenta en el mismo dispositivo NO le copia las líneas ni la banca de la anterior", async () => {
     const repo1 = new RepoFalso();
     const d = dispositivo();
-    d.lineas.agregar(nueva(7), ahora());
+    const deA = d.lineas.agregar(nueva(7), ahora());
+    d.banca.guardar({ ...restablecerBanca(), bank_eur: 5000 });
+    d.meta.marcarBancaEditada(ahora());
     await new Sincronizador(repo1, USER, d, ahora).sincronizarTodo();
+    expect(repo1.filas.has(deA.client_id)).toBe(true);
+    // Cierra sesión (los datos se quedan) y, ya como invitado, alguien sigue una línea nueva.
+    const invitado = d.lineas.agregar(nueva(8), ahora());
     const repo2 = new RepoFalso(); // cuenta vacía
     const otro = "22222222-2222-2222-2222-222222222222";
     const r = await new Sincronizador(repo2, otro, d, ahora).sincronizarTodo();
-    expect(r.borradasLocales).toBe(0);
-    expect(d.lineas.leer()).toHaveLength(1);
-    expect(repo2.filas.size).toBe(1);
+    // La línea de A sigue a salvo en su cuenta, pero no pasa a la de B ni se queda en pantalla.
+    expect([...repo2.filas.keys()]).toEqual([invitado.client_id]);
     expect([...repo2.filas.values()][0].user_id).toBe(otro);
+    expect(d.lineas.leer().map((l) => l.client_id)).toEqual([invitado.client_id]);
+    expect(repo1.filas.has(deA.client_id)).toBe(true);
+    // La banca en euros de A no se sube a B; el dispositivo vuelve a la de por defecto.
+    expect(repo2.llamadas).not.toContain("subirBanca");
+    expect(d.banca.leer().bank_eur).toBe(restablecerBanca().bank_eur);
+    expect(r.banca).toBe("descargada");
+    // Al volver A, recupera sus líneas desde su cuenta.
+    await new Sincronizador(repo1, USER, d, ahora).sincronizarTodo();
+    expect(d.lineas.leer().map((l) => l.client_id)).toContain(deA.client_id);
   });
 
   it("dispositivo nuevo sin banca editada adopta la de la cuenta", async () => {

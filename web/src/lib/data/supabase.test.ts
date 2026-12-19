@@ -106,13 +106,15 @@ describe("SupabaseDataSource (con fetch simulado)", () => {
       stats_jugador_partido: (url) => {
         const rango = url.searchParams.get("offset");
         const offset = Number(rango ?? 0);
-        const n = offset === 0 ? 1000 : 250;
+        const n = Math.max(0, Math.min(1000, 1250 - offset));
         return Array.from({ length: n }, (_, i) => ({ partido_id: offset + i, jugador_id: 1, minutos: 90, posicion: "DEL", remates: 2 }));
       },
     });
     const filas = await ds.getStatsJugadoresLiga(1, "2026-27");
     expect(filas).toHaveLength(1250);
-    expect(llamadas.filter((u) => u.pathname.endsWith("/stats_jugador_partido"))).toHaveLength(2);
+    expect(new Set(filas.map((f) => f.partido_id)).size).toBe(1250);
+    // 1ª página sola; al venir llena, las siguientes 4 a la vez (en paralelo).
+    expect(llamadas.filter((u) => u.pathname.endsWith("/stats_jugador_partido"))).toHaveLength(5);
   });
 
   it("buscar: escapa comodines y une equipo + liga", async () => {

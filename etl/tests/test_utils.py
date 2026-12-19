@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
@@ -51,6 +51,24 @@ def test_temporada_por_fecha_regla_contracts():
     assert temporada_por_fecha(datetime(2026, 7, 1, tzinfo=UTC)) == "2026-27"
     assert temporada_por_fecha(datetime(2026, 6, 30, tzinfo=UTC)) == "2025-26"
     assert temporada_por_fecha(datetime(2027, 1, 15, tzinfo=UTC)) == "2026-27"
+
+
+@pytest.mark.parametrize(
+    ("instante", "esperado"),
+    [
+        # 30/06 22:30 UTC = 01/07 00:30 en Madrid (CEST): ya es la temporada nueva, como en la web
+        (datetime(2027, 6, 30, 22, 30, tzinfo=UTC), "2027-28"),
+        (datetime(2027, 6, 30, 21, 59, tzinfo=UTC), "2026-27"),  # 23:59 en Madrid
+        (datetime(2027, 6, 30, 22, 0, tzinfo=UTC), "2027-28"),  # 00:00 en Madrid
+        (datetime(2027, 6, 30, 22, 30), "2027-28"),  # sin zona = UTC
+        # con otra zona horaria se convierte igualmente al calendario de Madrid
+        (datetime(2027, 6, 30, 19, 0, tzinfo=timezone(timedelta(hours=-4))), "2027-28"),
+        (datetime(2026, 12, 31, 23, 30, tzinfo=UTC), "2026-27"),  # 01/01/2027 en Madrid
+    ],
+)
+def test_temporada_por_fecha_usa_calendario_de_madrid(instante, esperado):
+    """Mismo reloj que web/src/lib/temporada.ts (temporadaPorFecha → fechaMadrid)."""
+    assert temporada_por_fecha(instante) == esperado
 
 
 @pytest.mark.parametrize(

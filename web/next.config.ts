@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { HOSTS_IMAGEN } from "./src/lib/imagenes";
 
 /** Versión de la app (nombre de las cachés del service worker): commit en Vercel o marca de tiempo del build. */
 const VERSION_APP = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? Date.now().toString(36);
@@ -10,6 +11,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Escudos y fotos del proveedor servidos desde nuestro dominio (/_next/image): el navegador
+  // del visitante no se conecta al CDN ajeno (privacidad). Sólo estos hosts.
+  images: {
+    remotePatterns: HOSTS_IMAGEN.map((hostname) => ({ protocol: "https" as const, hostname, pathname: "/**" })),
+  },
   /*
    * Perfiles de caché (segundos). Equivalen a ISR:
    *  · estadisticas: fichas, tendencias y jornadas sin partidos pendientes (revalida cada 10 min).

@@ -64,6 +64,7 @@ El simulador acepta siempre el código `123456`. Recuerda volver a compilar sin 
 | `NEXT_PUBLIC_SUPABASE_URL` | No | URL del proyecto Supabase. Sin ella → modo demostración. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Clave anon (pública). Las tablas de estadísticas son de sólo lectura por RLS; los datos de usuario sólo los ve su dueño. |
 | `NEXT_PUBLIC_SITE_URL` | Recomendada en producción | URL canónica (`https://tu-dominio.es`) para `metadataBase`, OpenGraph, `robots.txt` y `sitemap.xml`. Si falta se usa `VERCEL_PROJECT_PRODUCTION_URL`, luego `VERCEL_URL` y por último `http://localhost:PUERTO`. |
+| `NEXT_PUBLIC_TITULAR`, `NEXT_PUBLIC_TITULAR_NIF`, `NEXT_PUBLIC_CONTACTO` | Obligatorias en producción | Titular (nombre o razón social), NIF y email de contacto que muestra `/privacidad` (información RGPD art. 13 y aviso legal LSSI). Sin ellas la página avisa de que faltan. |
 | `NEXT_PUBLIC_VERSION_APP` | No | Versión del service worker. Por defecto se calcula en `next.config.ts` (`VERCEL_GIT_COMMIT_SHA` o la marca de tiempo de la compilación); cada despliegue invalida las cachés antiguas. |
 
 Todas son `NEXT_PUBLIC_*` y se incrustan **en la compilación**: cambiarlas exige volver a compilar.
@@ -188,7 +189,7 @@ nada más. El proxy se ejecuta en el runtime de Node.
 ## Conectar Supabase
 
 1. Crea un proyecto y aplica las migraciones en orden desde la raíz del repositorio
-   (`supabase db push` con la CLI enlazada, o pegando en el editor SQL `supabase/migrations/0001…0004`).
+   (`supabase db push` con la CLI enlazada, o pegando en el editor SQL `supabase/migrations/0001…0005`).
    `supabase/seed.sql` carga datos de ejemplo opcionales.
 2. Los datos de estadísticas los carga el recolector del repositorio (`etl/`); la web sólo lee.
    RLS (`0002_rls.sql`) da lectura pública a esas tablas y limita `seguimiento_lineas` y `preferencias_usuario`
@@ -199,9 +200,14 @@ nada más. El proxy se ejecuta en el runtime de Node.
    - Activa el proveedor **Email** (no hace falta contraseña; puedes desactivar el registro con contraseña).
    - En *URL Configuration* pon **Site URL** = tu dominio y añade `https://tu-dominio.es/cuenta` (y
      `http://localhost:3000/cuenta` para desarrollo) a **Redirect URLs**.
-   - En la plantilla de email *Magic Link* incluye el código además del enlace, por ejemplo:
-     `Tu código: {{ .Token }}` y `<a href="{{ .ConfirmationURL }}">Entrar</a>`. Así se puede iniciar sesión
-     escribiendo el código en otro dispositivo o desde la PWA instalada.
+   - Incluye el código además del enlace en **las dos** plantillas de email, *Magic Link* **y** *Confirm signup*,
+     por ejemplo: `Tu código: {{ .Token }}` y `<a href="{{ .ConfirmationURL }}">Entrar</a>`. La web pide el
+     acceso con `signInWithOtp` y crea la cuenta si no existe: a un email **nuevo** Supabase le envía *Confirm
+     signup* (no *Magic Link*), así que sin `{{ .Token }}` en esa plantilla el primer inicio de sesión llega
+     sin código. El enlace usa PKCE y sólo funciona en el navegador que lo pidió; con el código se puede entrar
+     desde otro dispositivo o desde la PWA instalada (en iOS el enlace se abre en Safari).
+     Alternativa: desactiva *Confirm email* (*Authentication → Providers → Email*) y todos los accesos usarán
+     la plantilla *Magic Link*. Compruébalo con un email que no tenga cuenta antes de publicar.
    - Configura un SMTP propio para producción (el SMTP de Supabase tiene un límite bajo de envíos).
 5. Vuelve a compilar. Aparecerá el botón de cuenta en la cabecera y la página `/cuenta`.
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DemoDataSource } from "./demo";
-import { cargarTendencias } from "./tendencias";
+import { cargarTendencias, sinPartidosEmpezados } from "./tendencias";
 import { filtrosPorDefecto } from "../tendencias";
 
 // Sábado 19/12/2026 a las 11:00 en Madrid.
@@ -30,10 +30,12 @@ describe("cargarTendencias (demo)", () => {
   });
   it("filtro por liga y partido", async () => {
     const todos = await cargarTendencias(ds, { ...filtrosPorDefecto(), hrMin: 0 });
-    const p = todos.partidos.find((x) => x.liga_id === 2)!;
-    const r = await cargarTendencias(ds, { ...filtrosPorDefecto(), hrMin: 0, liga: 2, partido: p.id });
+    const p = todos.partidos[0];
+    const liga = p.liga_id;
+    expect(new Set(todos.partidos.map((x) => x.liga_id)).size).toBeGreaterThan(1);
+    const r = await cargarTendencias(ds, { ...filtrosPorDefecto(), hrMin: 0, liga, partido: p.id });
     expect(r.partidosAnalizados).toBe(1);
-    expect(r.partidos.every((x) => x.liga_id === 2)).toBe(true);
+    expect(r.partidos.every((x) => x.liga_id === liga)).toBe(true);
     expect(r.items.every((x) => x.proximo.partido_id === p.id)).toBe(true);
     expect(r.items.length).toBeGreaterThan(0);
   });
@@ -53,3 +55,19 @@ describe("cargarTendencias (demo)", () => {
     expect(r.items).toEqual([]);
   });
 });
+
+describe("sinPartidosEmpezados", () => {
+  it("quita de la caché los partidos que ya empezaron y sus tendencias", async () => {
+    const r = await cargarTendencias(ds, { ...filtrosPorDefecto(), hrMin: 0 });
+    expect(sinPartidosEmpezados(r, new Date("2026-12-19T10:00:00Z"))).toBe(r);
+    const horas = [...new Set(r.partidos.map((p) => p.fecha_utc))].sort();
+    expect(horas.length).toBeGreaterThan(1);
+    const corte = new Date(horas[0]); // el primero empieza justo ahora
+    const f = sinPartidosEmpezados(r, corte);
+    expect(f.partidos.every((p) => Date.parse(p.fecha_utc) > corte.getTime())).toBe(true);
+    expect(f.partidos.length).toBeLessThan(r.partidos.length);
+    expect(f.items.every((x) => Date.parse(x.proximo.fecha_utc) > corte.getTime())).toBe(true);
+    expect(f.partidosAnalizados).toBe(r.partidosAnalizados - (r.partidos.length - f.partidos.length));
+  });
+});
+

@@ -79,7 +79,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               )}
             </div>
           </header>
-          <main id="contenido" className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 lg:px-6 lg:py-6">
+          <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 outline-none lg:px-6 lg:py-6">
             {children}
           </main>
           <AvisoResponsable />

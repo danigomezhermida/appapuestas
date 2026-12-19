@@ -34,9 +34,16 @@ on:
 permissions:
   contents: read
 
-# Comparte grupo con la diaria: un backfill largo y la diaria no corren a la vez.
+# Grupo PROPIO, distinto del de la diaria. GitHub admite por grupo una ejecución en curso
+# y UNA pendiente, y cancela la pendiente cuando se encola otra: si compartiera el grupo
+# 'etl-diaria', durante un backfill largo (hasta 6 h) la diaria programada quedaría en
+# cola y lanzar otra tanda (o un 'resolver'/'migrar') la cancelaría sin aviso, perdiendo
+# la carga del día y la resolución de líneas. Como en etl-onces, coincidir en el tiempo
+# con la diaria es seguro: todas las escrituras son UPSERT idempotentes y las migraciones
+# son re-ejecutables (sólo `create ... if not exists` / `create or replace`).
+# Entre ejecuciones manuales sí se esperan (dos tandas de backfill no se solapan).
 concurrency:
-  group: etl-diaria
+  group: etl-manual
   cancel-in-progress: false
 
 jobs:

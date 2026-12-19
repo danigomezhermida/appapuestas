@@ -1,6 +1,8 @@
 /** Primitivas visuales compartidas (servidor y cliente). */
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { iniciales } from "@/lib/format";
+import { urlImagenPermitida } from "@/lib/imagenes";
 import type { TipoOnce } from "@/lib/types";
 
 export function cx(...c: (string | false | null | undefined)[]): string {
@@ -47,9 +49,10 @@ export function InsigniaOnce({ tipo }: { tipo: TipoOnce }) {
 const PALETA_ESCUDO = ["#0ea5e9", "#22c55e", "#f59e0b", "#ef4444", "#a855f7", "#14b8a6", "#f97316", "#6366f1", "#ec4899", "#84cc16"];
 
 export function Escudo({ nombre, id, url, size = 28 }: { nombre: string; id: number; url?: string | null; size?: number }) {
-  if (url) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" width={size} height={size} className="shrink-0 rounded-full object-contain" />;
+  // Vía /_next/image (servidor): el navegador del visitante no contacta con el CDN ajeno.
+  const src = urlImagenPermitida(url);
+  if (src) {
+    return <Image src={src} alt="" width={size} height={size} className="shrink-0 rounded-full object-contain" />;
   }
   const palabras = nombre
     .replace(/^(FC|CD|UD|SD|AD|CF|AC|US|SS|AS|SC|RC|SV|TSV|VfL|FSV|SpVgg|1\. FC|Real|Atlético|Racing|Deportivo|Club|Calcio|Virtus|Sporting|Stade|Olympique)\s+/, "")
@@ -107,9 +110,9 @@ export function EnConstruccion({ titulo, descripcion }: { titulo: string; descri
 
 /** Foto del jugador o, si no hay, avatar con sus iniciales. */
 export function Avatar({ nombre, url, id, size = 40 }: { nombre: string; url?: string | null; id: number; size?: number }) {
-  if (url) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" width={size} height={size} className="shrink-0 rounded-full bg-superficie-3 object-cover" />;
+  const src = urlImagenPermitida(url);
+  if (src) {
+    return <Image src={src} alt="" width={size} height={size} className="shrink-0 rounded-full bg-superficie-3 object-cover" />;
   }
   const ini = iniciales(nombre);
   const tono = PALETA_ESCUDO[id % PALETA_ESCUDO.length];

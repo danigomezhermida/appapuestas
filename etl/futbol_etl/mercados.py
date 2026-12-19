@@ -1,8 +1,10 @@
 """Claves de mercado compartidas (docs/CONTRACTS.md §4–§5).
 
-Deben coincidir literalmente con ``supabase/migrations/0004_resolver_lineas.sql`` y
-``web/src/lib/mercados.ts``. El test de integración compara este módulo con las funciones
-SQL ``valor_mercado_jugador`` / ``valor_mercado_equipo``.
+Deben coincidir literalmente con las funciones SQL (``0004_resolver_lineas.sql``, con el
+resolver redefinido en ``0005_btts_null.sql``) y ``web/src/lib/mercados.ts``. Lo comprueban
+``tests/test_contratos.py`` (claves en las tres capas + golden compartido
+``docs/contratos/resolver_casos.json``) y el test de integración (mismo golden contra
+``resolver_lineas_pendientes()`` y ``valor_mercado_*`` sobre filas reales).
 
 Convención de tarjetas: cada tarjeta cuenta 1 (``amarillas + rojas``). Una doble
 amarilla suma ``amarillas + 1`` **y** ``rojas + 1`` (docs/FOTMOB_DATOS_REALES.md),
@@ -121,7 +123,7 @@ def valor_mercado_partido(local: Mapping, visitante: Mapping, mercado: str) -> f
         return suma("faltas_cometidas")
     if mercado == "tarjetas_total":
         return sum(_n(x.get(c)) for x in (local, visitante) for c in ("amarillas", "rojas"))
-    if mercado == "btts":
+    if mercado == "btts":  # marcador desconocido → None (no 0), como SQL (0005) y TS
         if local.get("goles") is None or visitante.get("goles") is None:
             return None
         return 1.0 if local["goles"] > 0 and visitante["goles"] > 0 else 0.0

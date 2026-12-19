@@ -20,7 +20,7 @@ import {
   type ModoTopeDiario,
   type ModoUnidad,
 } from "@/lib/engine/banca";
-import { formatEur, formatNumeroCompacto, formatPct, formatU, parseDecimal } from "@/lib/format";
+import { formatEur, formatNumeroCompacto, formatPct, formatU, parseDecimal, parseImporte } from "@/lib/format";
 import {
   ETIQUETAS_MERCADO_EQUIPO,
   ETIQUETAS_MERCADO_JUGADOR,
@@ -100,6 +100,7 @@ function Formulario({ inicial, onRestablecer }: { inicial: BancaConfig; onRestab
           <CampoNumero
             etiqueta="Bank"
             sufijo="€"
+            importe
             valor={cfg.bank_eur}
             decimales={2}
             onCambio={(v) => set("bank_eur", v)}
@@ -159,6 +160,7 @@ function Formulario({ inicial, onRestablecer }: { inicial: BancaConfig; onRestab
             <CampoNumero
               etiqueta="Valor de 1u"
               sufijo="€"
+              importe
               valor={cfg.unidad_eur_manual}
               decimales={2}
               onCambio={(v) => set("unidad_eur_manual", v)}
@@ -403,6 +405,7 @@ function CampoNumero({
   errores = [],
   ayuda,
   ocultarEtiqueta = false,
+  importe = false,
 }: {
   etiqueta: string;
   valor: number;
@@ -415,10 +418,13 @@ function CampoNumero({
   errores?: string[];
   ayuda?: string;
   ocultarEtiqueta?: boolean;
+  /** Importe en €: el punto es separador de miles es-ES ('1.500' = 1500 €). */
+  importe?: boolean;
 }) {
   const id = useId();
+  const parsear = importe ? parseImporte : parseDecimal;
   const [texto, setTexto] = useState(() => (Number.isFinite(valor) ? formatNumeroCompacto(valor * escala, decimales) : ""));
-  const n = parseDecimal(texto);
+  const n = parsear(texto);
   const malFormado = texto.trim() !== "" && n === null;
   const hayError = malFormado || errores.length > 0 || texto.trim() === "";
   return (
@@ -441,15 +447,19 @@ function CampoNumero({
           aria-describedby={`${id}-info`}
           onChange={(e) => {
             setTexto(e.target.value);
-            const v = parseDecimal(e.target.value);
+            const v = parsear(e.target.value);
             onCambio(v === null ? Number.NaN : Math.round((v / escala) * 1e6) / 1e6);
           }}
-          className="num h-full w-full min-w-0 bg-transparent px-2.5 text-sm text-texto outline-none"
+          className="num h-full w-full min-w-0 bg-transparent px-2.5 text-base lg:text-sm text-texto outline-none"
         />
         {sufijo ? <span className="shrink-0 text-xs text-texto-3">{sufijo}</span> : null}
       </div>
       <p id={`${id}-info`} className={cx("mt-1 text-[11px]", hayError ? "text-rojo" : "text-texto-3")}>
-        {malFormado || texto.trim() === "" ? "Escribe un número (usa coma decimal)." : errores.length ? errores.join(" ") : (ayuda ?? "")}
+        {malFormado || texto.trim() === ""
+          ? importe
+            ? "Escribe un importe (coma decimal; el punto separa miles: 1.500 = mil quinientos)."
+            : "Escribe un número (usa coma decimal)."
+          : errores.length ? errores.join(" ") : (ayuda ?? "")}
       </p>
     </div>
   );
@@ -466,7 +476,7 @@ function Tramos({ cfg, onCambio, errores }: { cfg: BancaConfig; onCambio: (c: Ba
     onCambio({ ...cfg, tramos: cfg.tramos.map((t, j) => (j === i ? { ...t, ...c } : t)) });
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] gap-2 text-xs font-medium text-texto-3" aria-hidden="true">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.5rem] gap-2 text-xs font-medium text-texto-3" aria-hidden="true">
         <span>EV desde</span>
         <span>Stake</span>
         <span />
@@ -475,7 +485,7 @@ function Tramos({ cfg, onCambio, errores }: { cfg: BancaConfig; onCambio: (c: Ba
         {cfg.tramos.map((t, i) => {
           const errs = errores.filter((e) => e.campo === `tramos.${i}`).map((e) => e.mensaje);
           return (
-            <li key={ids[i]} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-start gap-2">
+            <li key={ids[i]} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-start gap-2">
               <CampoNumero
                 etiqueta={`Tramo ${i + 1}: EV mínimo`}
                 ocultarEtiqueta
@@ -545,7 +555,7 @@ function TopesMercado({ cfg, onCambio, errores }: { cfg: BancaConfig; onCambio: 
         {cfg.topes_mercado.map((t, i) => {
           const errs = errores.filter((e) => e.campo === `topes_mercado.${i}`).map((e) => e.mensaje);
           return (
-            <li key={ids[i]} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_2.25rem] items-start gap-2">
+            <li key={ids[i]} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_2.5rem] items-start gap-2">
               <div className="min-w-0">
                 <label htmlFor={`tope-${ids[i]}`} className="sr-only">
                   Tope {i + 1}: mercado
@@ -554,7 +564,7 @@ function TopesMercado({ cfg, onCambio, errores }: { cfg: BancaConfig; onCambio: 
                   id={`tope-${ids[i]}`}
                   value={t.mercado}
                   onChange={(e) => cambiarFila(i, { mercado: e.target.value })}
-                  className="h-10 lg:h-9 w-full min-w-0 rounded-lg border border-borde bg-superficie px-2 text-sm text-texto [color-scheme:dark] hover:border-borde-fuerte"
+                  className="h-10 lg:h-9 w-full min-w-0 rounded-lg border border-borde bg-superficie px-2 text-base lg:text-sm text-texto [color-scheme:dark] hover:border-borde-fuerte"
                 >
                   {OPCIONES_MERCADO.filter((o) => o.valor === t.mercado || !usados.has(o.valor)).map((o) => (
                     <option key={o.valor} value={o.valor}>

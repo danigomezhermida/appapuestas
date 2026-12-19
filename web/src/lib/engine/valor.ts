@@ -160,7 +160,7 @@ export function calcularValor(e: EntradaValor): ResultadoValor {
     alertas.push({
       tipo: "racha_floja",
       nivel: "aviso",
-      mensaje: `Solo ${e.racha.u7.aciertos}/7 en los últimos 7 partidos.`,
+      mensaje: `Solo ${e.racha.aciertosUltimos7}/7 en los últimos 7 partidos con dato.`,
     });
   }
 

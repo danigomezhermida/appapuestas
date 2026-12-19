@@ -19,6 +19,9 @@ describe("metaPagina", () => {
     expect(m.openGraph).toMatchObject({ title: "Tendencias · Fútbol Valor", url: "/tendencias", locale: "es_ES" });
     expect(m.robots).toBeUndefined();
     expect(metaPagina({ titulo: "x", ruta: "/x", noIndex: true }).robots).toEqual({ index: false, follow: true });
+    expect(m.title).toBe("Tendencias");
+    // portada: la plantilla del layout no se aplica en su mismo segmento
+    expect(metaPagina({ titulo: "Jornada", ruta: "/", absoluto: true }).title).toEqual({ absolute: "Jornada · Fútbol Valor" });
   });
 });
 

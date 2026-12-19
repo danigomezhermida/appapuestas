@@ -1,9 +1,16 @@
 /**
  * Generador del dataset sintético del modo demo (CONTRACTS §7).
- *  - Determinista: semilla fija + fecha ancla (día civil de Madrid de "hoy").
+ *  - Determinista: semilla fija. El calendario tiene fechas ABSOLUTAS (cada temporada
+ *    arranca a mediados de agosto y acaba en mayo), así que un partido conserva fecha y
+ *    resultado de un día para otro: qué está jugado lo decide `ahora` (DemoDataSource),
+ *    no un calendario que se desplace con "hoy". Las temporadas no se solapan.
  *  - Ligas reales (seed.sql), equipos/jugadores/árbitros FICTICIOS.
- *  - Temporada actual con 15–18 jornadas jugadas + 2 jornadas próximas (hoy … hoy+6),
- *    temporada anterior completa (generada bajo demanda por liga).
+ *  - Temporada actual y anterior completas (generadas bajo demanda por liga).
+ *  - Onces dependientes de la trayectoria: quien viene siendo titular tiende a seguir
+ *    siéndolo, el portero nº 1 juega ~97 % de los partidos que está disponible y el once
+ *    "previsto" se predice con la titularidad reciente (no es el once real).
+ *  - Limitación conocida: al cambiar de temporada (1 de julio) la temporada que acaba
+ *    pasa a ser la "anterior" y se regenera (ids y bajas distintos).
  *  - Las stats de equipo son coherentes con las de jugador (sumas, faltas recibidas =
  *    faltas cometidas del rival, goles = goles de jugadores…).
  */
@@ -37,8 +44,6 @@ export const LIGAS_DEMO: Liga[] = [
 ];
 
 const EQUIPOS_POR_LIGA: Record<number, number> = { 1: 20, 2: 20, 3: 20, 4: 18, 5: 18, 6: 24, 7: 22 };
-/** Jornadas ya jugadas en la temporada actual. */
-export const JORNADAS_JUGADAS: Record<number, number> = { 1: 16, 2: 17, 3: 16, 4: 15, 5: 15, 6: 18, 7: 18 };
 /** Desplazamiento en la lista de ciudades del país (2ª división tras la 1ª). */
 const OFFSET_CIUDADES: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 20, 7: 20 };
 
@@ -124,8 +129,13 @@ export interface PartidoGenerado {
   ronda: number;
   statsEquipo: [StatsEquipoPartido, StatsEquipoPartido];
   statsJugador: StatsJugadorPartido[];
-  /** Convocatoria (titulares + suplentes) con prob_titular de "previsto". */
+  /** Convocatoria real (titulares + suplentes): el once "oficial". */
   convocatoria: Omit<PartidoOnce, "tipo" | "actualizado_en">[];
+  /**
+   * Once "previsto": predicción hecha ANTES del partido con la titularidad reciente
+   * (no con el once real), con su prob_titular.
+   */
+  previsto: Omit<PartidoOnce, "tipo" | "actualizado_en">[];
 }
 
 export interface TemporadaGenerada {
@@ -248,10 +258,12 @@ export function generarBase(hoy: string): Base {
                 : rj.uniforme(0.3, 1.2);
           const ausencias: PerfilJugador["ausencias"] = { actual: [], anterior: [] };
           const u = rj.next();
-          if (u < 0.05) {
+          // los porteros se lesionan bastante menos que los jugadores de campo
+          const [pLarga, pCorta] = pos === "POR" ? [0.02, 0.06] : [0.05, 0.15];
+          if (u < pLarga) {
             // vuelve tarde de lesión: pocos minutos esta temporada (prior con temporada anterior)
             ausencias.actual.push([0, rj.entero(11, 14)]);
-          } else if (u < 0.15) {
+          } else if (u < pCorta) {
             const ini = rj.entero(0, 12);
             ausencias.actual.push([ini, ini + rj.entero(2, 6)]);
           }
@@ -370,31 +382,102 @@ function ausente(p: PerfilJugador, esActual: boolean, ronda: number): boolean {
   return lista.some(([a, b]) => ronda >= a && ronda < b);
 }
 
-function elegirConvocatoria(rng: Rng, plantilla: PerfilJugador[], pe: PerfilEquipo, esActual: boolean, ronda: number) {
-  const disp = plantilla.filter((p) => !ausente(p, esActual, ronda));
+/**
+ * Titularidad reciente: por jugador, si fue titular en cada partido de su equipo de la
+ * temporada (en orden cronológico; `false` también cuando estaba de baja).
+ */
+export type HistorialTitulares = Map<number, boolean[]>;
+
+/** Partidos recientes que miran la rotación y la predicción del once. */
+const VENTANA_TITULAR = 5;
+/** Probabilidad de que juegue el portero nº 1 cuando está disponible. */
+const P_PORTERO_TITULAR = 0.97;
+
+function cuotaTitular(hist: HistorialTitulares, p: PerfilJugador): number | null {
+  const h = hist.get(p.jugador.id);
+  if (!h || h.length === 0) return null;
+  const ult = h.slice(-VENTANA_TITULAR);
+  return ult.filter(Boolean).length / ult.length;
+}
+
+function necesidades(pe: PerfilEquipo): [Posicion, number][] {
   const [nDef, nMed, nDel] = pe.formacion;
-  const necesidad: [Posicion, number][] = [
+  return [
     ["POR", 1],
     ["DEF", nDef],
     ["MED", nMed],
     ["DEL", nDel],
   ];
+}
+
+function porterosOrdenados(disp: PerfilJugador[]): PerfilJugador[] {
+  return disp.filter((p) => p.posicion === "POR").sort((a, b) => b.peso - a.peso);
+}
+
+function elegirConvocatoria(rng: Rng, disp: PerfilJugador[], pe: PerfilEquipo, hist: HistorialTitulares) {
   const titulares: PerfilJugador[] = [];
-  for (const [pos, n] of necesidad) {
+  const porteros = porterosOrdenados(disp);
+  if (porteros.length) titulares.push(porteros.length === 1 || rng.bernoulli(P_PORTERO_TITULAR) ? porteros[0] : porteros[1]);
+  // dependiente de la trayectoria: quien viene siendo titular pesa hasta 4× más
+  const peso = (p: PerfilJugador) => p.peso * (1 + 3 * (cuotaTitular(hist, p) ?? 0));
+  for (const [pos, n] of necesidades(pe)) {
+    if (pos === "POR") continue;
     const cands = disp.filter((p) => p.posicion === pos && !titulares.includes(p));
-    titulares.push(...rng.muestraPonderada(cands, cands.map((c) => c.peso), n));
+    titulares.push(...rng.muestraPonderada(cands, cands.map(peso), n));
   }
   // completar si faltan (lesiones): cualquier jugador de campo
   while (titulares.length < 11) {
     const cands = disp.filter((p) => p.posicion !== "POR" && !titulares.includes(p));
     if (!cands.length) break;
-    titulares.push(...rng.muestraPonderada(cands, cands.map((c) => c.peso), 1));
+    titulares.push(...rng.muestraPonderada(cands, cands.map(peso), 1));
   }
   const resto = disp.filter((p) => !titulares.includes(p));
   const porBanquillo = resto.filter((p) => p.posicion === "POR").slice(0, 1);
   const campo = resto.filter((p) => p.posicion !== "POR");
   const suplentes = [...porBanquillo, ...rng.muestraPonderada(campo, campo.map((c) => 0.5 + c.peso), 7 - porBanquillo.length)];
   return { titulares, suplentes };
+}
+
+/**
+ * Once previsto ANTES del partido: por puesto, los disponibles con más titularidades
+ * recientes (sin historial, la jerarquía de la plantilla). prob_titular sale de esa
+ * titularidad reciente más un poco de ruido, coherente con titular/suplente previsto.
+ */
+function preverOnce(rng: Rng, disp: PerfilJugador[], pe: PerfilEquipo, hist: HistorialTitulares) {
+  const prior = (p: PerfilJugador) => (p.peso >= 7 ? 0.9 : p.peso >= 2 ? 0.3 : 0.05);
+  const cuota = new Map(disp.map((p) => [p, cuotaTitular(hist, p) ?? prior(p)]));
+  const punt = (p: PerfilJugador) => (cuota.get(p) as number) + p.peso / 1000;
+  const ordenar = (xs: PerfilJugador[]) => [...xs].sort((a, b) => punt(b) - punt(a));
+  const titulares: PerfilJugador[] = [];
+  const porteros = porterosOrdenados(disp);
+  if (porteros.length) titulares.push(porteros[0]);
+  for (const [pos, n] of necesidades(pe)) {
+    if (pos === "POR") continue;
+    titulares.push(...ordenar(disp.filter((p) => p.posicion === pos)).slice(0, n));
+  }
+  if (titulares.length < 11) {
+    titulares.push(...ordenar(disp.filter((p) => p.posicion !== "POR" && !titulares.includes(p))).slice(0, 11 - titulares.length));
+  }
+  const resto = disp.filter((p) => !titulares.includes(p));
+  const porBanquillo = resto.filter((p) => p.posicion === "POR").slice(0, 1);
+  const suplentes = [...porBanquillo, ...ordenar(resto.filter((p) => p.posicion !== "POR")).slice(0, 7 - porBanquillo.length)];
+  const lista = [
+    ...titulares.map((p) => {
+      const c = p.posicion === "POR" ? Math.max(cuota.get(p) as number, P_PORTERO_TITULAR) : (cuota.get(p) as number);
+      return { p, titular: true, prob: Math.min(0.98, Math.max(0.55, 0.6 + 0.37 * c + rng.normal(0, 0.03))) };
+    }),
+    ...suplentes.map((p) => ({ p, titular: false, prob: Math.min(0.45, Math.max(0.02, 0.04 + 0.35 * (cuota.get(p) as number) + rng.normal(0, 0.03))) })),
+  ];
+  return lista;
+}
+
+function registrarTitulares(hist: HistorialTitulares, plantilla: PerfilJugador[], titulares: PerfilJugador[]) {
+  for (const p of plantilla) {
+    const h = hist.get(p.jugador.id);
+    const v = titulares.includes(p);
+    if (h) h.push(v);
+    else hist.set(p.jugador.id, [v]);
+  }
 }
 
 function asignarMinutos(rng: Rng, titulares: PerfilJugador[], suplentes: PerfilJugador[]): Convocado[] {
@@ -417,6 +500,25 @@ function asignarMinutos(rng: Rng, titulares: PerfilJugador[], suplentes: PerfilJ
   return conv;
 }
 
+/** Remates máximos de un jugador en un partido (se re-muestrea, no se recorta). */
+export const MAX_REMATES_PARTIDO = 9;
+/** Tope de la tasa de remates (talento × contexto) respecto a la media de su posición. */
+const TOPE_TASA_REMATES = 1.6;
+
+/**
+ * Remates de un jugador en un partido: Binomial Negativa poco sobredispersa (tamaño 15)
+ * sobre una tasa acotada a 1,6× la media de su posición; la cola se re-muestrea por
+ * encima de 9 en lugar de amontonarse en un tope.
+ */
+function rematesPartido(rng: Rng, perfil: PerfilJugador, exposicion: number, ctxAtaque: number): number {
+  const tasa = Math.min(perfil.tasas.remates * ctxAtaque, TOPE_TASA_REMATES * TASAS_BASE[perfil.posicion].remates) * exposicion;
+  for (let intento = 0; intento < 50; intento++) {
+    const x = rng.negBin(tasa, 15);
+    if (x <= MAX_REMATES_PARTIDO) return x;
+  }
+  return MAX_REMATES_PARTIDO;
+}
+
 interface LadoSim {
   pe: PerfilEquipo;
   conv: Convocado[];
@@ -434,6 +536,7 @@ export function simularPartido(
   visitanteId: number,
   fecha_utc: string,
   esActual: boolean,
+  historial: HistorialTitulares = new Map(),
 ): PartidoGenerado {
   const rng = Rng.de(SEMILLA, "partido", liga.id, temporada, ronda, indice);
   const peL = base.perfilesEquipo.get(localId) as PerfilEquipo;
@@ -443,8 +546,18 @@ export function simularPartido(
   const perm = Rng.de(SEMILLA, "arbitros-ronda", liga.id, temporada, ronda).barajar(arbs.map((_, i) => i));
   const arb = arbs[perm[indice % perm.length]];
 
-  const convL = elegirConvocatoria(rng, base.plantillas.get(localId) as PerfilJugador[], peL, esActual, ronda);
-  const convV = elegirConvocatoria(rng, base.plantillas.get(visitanteId) as PerfilJugador[], peV, esActual, ronda);
+  const plantillaL = base.plantillas.get(localId) as PerfilJugador[];
+  const plantillaV = base.plantillas.get(visitanteId) as PerfilJugador[];
+  const dispL = plantillaL.filter((p) => !ausente(p, esActual, ronda));
+  const dispV = plantillaV.filter((p) => !ausente(p, esActual, ronda));
+  // la predicción usa su propio flujo aleatorio y sólo información previa al partido
+  const rngPrev = Rng.de(SEMILLA, "previsto", liga.id, temporada, ronda, indice);
+  const prevL = preverOnce(rngPrev, dispL, peL, historial);
+  const prevV = preverOnce(rngPrev, dispV, peV, historial);
+  const convL = elegirConvocatoria(rng, dispL, peL, historial);
+  const convV = elegirConvocatoria(rng, dispV, peV, historial);
+  registrarTitulares(historial, plantillaL, convL.titulares);
+  registrarTitulares(historial, plantillaV, convV.titulares);
   const minL = asignarMinutos(rng, convL.titulares, convL.suplentes);
   const minV = asignarMinutos(rng, convV.titulares, convV.suplentes);
 
@@ -481,7 +594,7 @@ export function simularPartido(
       if (c.minutos <= 0) continue;
       const t = c.perfil.tasas;
       const e = c.minutos / 90;
-      const remates = Math.min(12, rng.negBin(t.remates * e * ctxAtaque, 5));
+      const remates = rematesPartido(rng, c.perfil, e, ctxAtaque);
       const puerta = rng.binomial(remates, t.pPuerta);
       const goles = rng.binomial(puerta, t.conversion);
       const lambdaFC = t.faltasC * e * arb.faltas * lado.pe.agresividad;
@@ -621,8 +734,24 @@ export function simularPartido(
         equipo_id: lado.pe.equipo.id,
         jugador_id: c.perfil.jugador.id,
         es_titular: c.titular,
-        prob_titular: c.titular ? r3(rng.uniforme(0.7, 0.97)) : r3(rng.uniforme(0.03, 0.3)),
+        prob_titular: c.titular ? 1 : 0,
         posicion: c.perfil.posicion,
+      });
+    }
+  }
+  const previsto: PartidoGenerado["previsto"] = [];
+  for (const [lado, prev] of [
+    [lados[0], prevL],
+    [lados[1], prevV],
+  ] as const) {
+    for (const x of prev) {
+      previsto.push({
+        partido_id,
+        equipo_id: lado.pe.equipo.id,
+        jugador_id: x.p.jugador.id,
+        es_titular: x.titular,
+        prob_titular: r3(x.prob),
+        posicion: x.p.posicion,
       });
     }
   }
@@ -633,6 +762,7 @@ export function simularPartido(
     statsEquipo: [filaEquipo(0), filaEquipo(1)],
     statsJugador: [...acum[0].filas, ...acum[1].filas],
     convocatoria,
+    previsto,
   };
 }
 
@@ -649,48 +779,35 @@ function idPartido(ligaId: number, temporada: string, base: Base, ronda: number,
 // Temporadas
 // =============================================================================
 
-/** Temporada actual: jornadas jugadas + 2 próximas (hoy…hoy+6). */
-export function generarTemporadaActual(base: Base, ligaId: number): TemporadaGenerada {
-  const liga = LIGAS_DEMO.find((l) => l.id === ligaId) as Liga;
-  const temporada = base.temporadaActual;
-  const rng = Rng.de(SEMILLA, "calendario", ligaId, temporada);
-  const ids = rng.barajar((base.equiposLiga.get(ligaId) as Equipo[]).map((e) => e.id));
-  const rondas = calendarioDobleVuelta(ids);
-  const R = JORNADAS_JUGADAS[ligaId];
-  const partidos: PartidoGenerado[] = [];
-  for (let j = 0; j < Math.min(R + 2, rondas.length); j++) {
-    const ronda = rondas[j];
-    ronda.forEach(([l, v], k) => {
-      let dia: string;
-      if (j < R) {
-        const ancla = sumarDias(base.hoy, -3 - 7 * (R - 1 - j));
-        dia = sumarDias(ancla, [-2, -1, 0][k % 3]);
-      } else if (j === R) {
-        dia = sumarDias(base.hoy, k % 3);
-      } else {
-        dia = sumarDias(base.hoy, 3 + (k % 4));
-      }
-      partidos.push(simularPartido(base, liga, temporada, j, k, l, v, fechaPartido(dia, k + j), true));
-    });
-  }
-  return { liga_id: ligaId, temporada, partidos };
+/** Primer día de cada temporada (antes del desfase por liga). */
+const INICIO_TEMPORADA = "08-16";
+/** Días entre la primera y la última jornada (agosto → mediados de mayo). */
+const DURACION_TEMPORADA = 266;
+
+/** Desfase (0–6 días) de cada liga: reparte las jornadas para que haya partidos cada día. */
+function desfaseLiga(ligaId: number): number {
+  return (ligaId * 3) % 7;
 }
 
-/** Temporada anterior completa (agosto → mayo). */
-export function generarTemporadaAnterior(base: Base, ligaId: number): TemporadaGenerada {
+/**
+ * Temporada completa de una liga con fechas ABSOLUTAS: doble vuelta repartida entre
+ * mediados de agosto y mayo; cada jornada ocupa 3 días. Las rondas se simulan en orden
+ * para que la titularidad dependa de los partidos anteriores.
+ */
+export function generarTemporada(base: Base, ligaId: number, temporada: string): TemporadaGenerada {
   const liga = LIGAS_DEMO.find((l) => l.id === ligaId) as Liga;
-  const temporada = base.temporadaAnterior;
+  const esActual = temporada === base.temporadaActual;
   const rng = Rng.de(SEMILLA, "calendario", ligaId, temporada);
   const ids = rng.barajar((base.equiposLiga.get(ligaId) as Equipo[]).map((e) => e.id));
   const rondas = calendarioDobleVuelta(ids);
-  const inicio = `${anioInicio(temporada)}-08-16`;
-  const dur = 273;
+  const inicio = sumarDias(`${anioInicio(temporada)}-${INICIO_TEMPORADA}`, desfaseLiga(ligaId));
+  const historial: HistorialTitulares = new Map();
   const partidos: PartidoGenerado[] = [];
   rondas.forEach((ronda, j) => {
-    const ancla = sumarDias(inicio, Math.round((j * dur) / (rondas.length - 1)));
+    const ancla = sumarDias(inicio, Math.round((j * DURACION_TEMPORADA) / (rondas.length - 1)));
     ronda.forEach(([l, v], k) => {
       const dia = sumarDias(ancla, k % 3);
-      partidos.push(simularPartido(base, liga, temporada, j, k, l, v, fechaPartido(dia, k + j), false));
+      partidos.push(simularPartido(base, liga, temporada, j, k, l, v, fechaPartido(dia, k + j), esActual, historial));
     });
   });
   return { liga_id: ligaId, temporada, partidos };

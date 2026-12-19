@@ -12,14 +12,15 @@ import { formatFechaHora } from "@/lib/format";
 import { useAlmacen, useHidratado, useLineasSeguidas } from "@/lib/storage/hooks";
 import { almacenMetaSync } from "@/lib/storage/sincronizacion";
 import { clienteAuth } from "@/lib/sync/cliente";
-import { estadoCuenta, sincronizarAhora } from "@/lib/sync/estado";
+import { borrarDatosCuenta } from "@/lib/sync/borrar";
+import { detenerSincronizacion, estadoCuenta, sincronizarAhora } from "@/lib/sync/estado";
 
 const BOTON =
   "inline-flex h-10 items-center justify-center rounded-lg bg-acento px-4 text-sm font-semibold text-fondo transition-colors hover:bg-acento-fuerte disabled:cursor-not-allowed disabled:opacity-60";
 const BOTON_SEC =
   "inline-flex h-10 items-center justify-center rounded-lg border border-borde-fuerte px-4 text-sm font-medium text-texto-2 transition-colors hover:border-acento hover:text-acento disabled:cursor-not-allowed disabled:opacity-60";
 const CAMPO =
-  "h-10 w-full rounded-lg border border-borde bg-superficie px-3 text-sm text-texto placeholder:text-texto-3 hover:border-borde-fuerte focus:border-acento";
+  "h-10 w-full rounded-lg border border-borde bg-superficie px-3 text-base lg:text-sm text-texto placeholder:text-texto-3 hover:border-borde-fuerte focus:border-acento";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -129,6 +130,13 @@ function Acceso() {
             <button type="submit" disabled={ocupado} className={cx(BOTON, "w-full sm:w-auto")}>
               {ocupado ? "Enviando…" : "Enviarme el acceso"}
             </button>
+            <p className="text-xs text-texto-3">
+              Usaremos tu email solo para darte acceso y guardar tus líneas y tu banca en la cuenta. Más información en{" "}
+              <Link href="/privacidad" className="text-acento underline underline-offset-2">
+                Privacidad y aviso legal
+              </Link>
+              .
+            </p>
           </form>
         ) : (
           <form onSubmit={verificar} className="mt-4 space-y-3" noValidate>
@@ -240,10 +248,81 @@ function ConSesion() {
           </button>
         </div>
         <p className="mt-3 text-xs text-texto-3">
-          Al cerrar sesión tus líneas y tu banca se quedan en este dispositivo y puedes seguir usándolas como invitado.
+          Al cerrar sesión tus líneas y tu banca se quedan en este dispositivo y puedes seguir usándolas como invitado. Si
+          después entra otra cuenta aquí, no se le copian: solo se le añaden las líneas que se sigan como invitado.
         </p>
+        <BorrarDatos userId={estado.userId} />
       </Tarjeta>
       <QueSeSincroniza />
+    </div>
+  );
+}
+
+/** Borra las líneas y la banca guardadas en la cuenta y cierra la sesión (las del dispositivo se quedan). */
+function BorrarDatos({ userId }: { userId: string | null }) {
+  const [confirmar, setConfirmar] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function borrar() {
+    if (!userId) return;
+    setOcupado(true);
+    setError(null);
+    try {
+      const sb = await clienteAuth();
+      if (!sb) throw new Error("La cuenta no está disponible.");
+      // Primero se para la sincronización: si no, podría volver a subir lo borrado.
+      detenerSincronizacion();
+      await borrarDatosCuenta(sb, userId);
+      // Lo que queda en el dispositivo pasa a ser de invitado (no «sincronizado» con una cuenta).
+      almacenMetaSync.guardar((m) => ({ ...m, usuario: null, sincronizadas: [], ultima_sync: null, tombstones: [] }));
+      await sb.auth.signOut({ scope: "local" });
+    } catch (e) {
+      setError(traducirError(e));
+      void sincronizarAhora();
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <div className="mt-5 border-t border-borde pt-4">
+      <h3 className="text-sm font-semibold text-texto">Borrar mis datos de la cuenta</h3>
+      <p className="mt-1 text-xs text-texto-3">
+        Borra de la cuenta tus líneas seguidas, notas, stakes y banca, y cierra la sesión. Lo guardado en este dispositivo se
+        queda como invitado. Para eliminar también tu email de acceso, pídelo como se indica en{" "}
+        <Link href="/privacidad#derechos" className="text-acento underline underline-offset-2">
+          Privacidad
+        </Link>
+        .
+      </p>
+      {confirmar ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-texto-2">¿Seguro? No se puede deshacer.</span>
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={() => void borrar()}
+            className="inline-flex h-10 items-center rounded-lg bg-rojo/15 px-3 text-sm font-semibold text-rojo ring-1 ring-rojo/40 ring-inset hover:bg-rojo/25 disabled:opacity-60"
+          >
+            {ocupado ? "Borrando…" : "Sí, borrar mis datos"}
+          </button>
+          <button type="button" disabled={ocupado} onClick={() => setConfirmar(false)} className={BOTON_SEC}>
+            Cancelar
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirmar(true)}
+          className="mt-3 inline-flex h-10 items-center rounded-lg border border-borde-fuerte px-3 text-sm font-medium text-texto-2 hover:border-rojo/50 hover:text-rojo"
+        >
+          Borrar mis datos…
+        </button>
+      )}
+      {error ? (
+        <p role="alert" className="mt-2 text-sm text-rojo">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -261,10 +340,10 @@ function QueSeSincroniza() {
       <h2 className="text-sm font-semibold text-texto">Qué se sincroniza</h2>
       <ul className="mt-2 list-disc space-y-1.5 pl-4">
         <li>
-          Tus <Link href="/seguimiento" className="text-acento underline-offset-2 hover:underline">líneas seguidas</Link> y su resultado.
+          Tus <Link href="/seguimiento" className="text-acento underline underline-offset-2">líneas seguidas</Link> y su resultado.
         </li>
         <li>
-          Tu <Link href="/seguimiento/banca" className="text-acento underline-offset-2 hover:underline">banca y reglas</Link> (bank, unidad, tramos, filtros).
+          Tu <Link href="/seguimiento/banca" className="text-acento underline underline-offset-2">banca y reglas</Link> (bank, unidad, tramos, filtros).
         </li>
         <li>Al entrar se fusiona lo de este dispositivo con tu cuenta; si un dato cambió en los dos sitios, gana el cambio más reciente.</li>
       </ul>

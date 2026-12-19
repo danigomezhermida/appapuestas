@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { AlmacenamientoMemoria } from "./almacen";
-import { buscarLineaPendiente, CLAVE_LINEAS, crearAlmacenLineas, crearLinea, stakeHoyU, validarLinea, type NuevaLinea } from "./lineas";
+import {
+  buscarLineaPendiente,
+  CLAVE_LINEAS,
+  crearAlmacenLineas,
+  crearLinea,
+  pushLineaGuardada,
+  stakeHoyU,
+  validarLinea,
+  type NuevaLinea,
+} from "./lineas";
+import { calcularEV } from "../engine/valor";
 
 const nueva = (p: Partial<NuevaLinea> = {}): NuevaLinea => ({
   modo: "partido",
@@ -35,6 +45,34 @@ describe("líneas seguidas", () => {
     expect(validarLinea(nueva({ modo: "radar", partido_id: null }))).toHaveLength(0);
     expect(validarLinea(nueva({ modo: "partido", partido_id: null }))).not.toHaveLength(0);
     expect(() => crearLinea(nueva({ cuota_manual: 0.9 }))).toThrow();
+  });
+
+  it("push de una línea entera guardada: del contexto o despejado de EV/p/cuota", () => {
+    // Poisson μ=1,6, línea 2 'más': p = 0,2166, q = 0,2584; cuota 4 ⇒ EV = +12,5 %
+    const p = 0.2166;
+    const q = 0.2584;
+    const conCtx = crearLinea(nueva({ linea: 2, p_modelo: p, cuota_manual: 4, ev_calculado: calcularEV(p, 4, q), contexto: { titulo: "x", p_push: q } }));
+    expect(pushLineaGuardada(conCtx)).toBeCloseTo(q, 10);
+    const sinCtx = { ...conCtx, contexto: null };
+    expect(pushLineaGuardada(sinCtx)).toBeCloseTo(q, 3);
+    // el EV recalculado con otra cuota conserva el push
+    expect(calcularEV(p, 4, pushLineaGuardada(sinCtx))).toBeCloseTo(0.125, 3);
+    // línea x,5 o sin datos ⇒ 0
+    expect(pushLineaGuardada({ ...conCtx, linea: 2.5 })).toBe(0);
+    expect(pushLineaGuardada({ ...sinCtx, ev_calculado: null })).toBe(0);
+  });
+
+  it("rechaza valores que no caben en las columnas numeric (overflow en la BD)", () => {
+    // '196' en vez de '1,96' con p = 0,55 ⇒ EV = 106,8 (numeric(6,4) llega a 99,9999)
+    expect(validarLinea(nueva({ cuota_manual: 196, ev_calculado: 106.8 }))).not.toHaveLength(0);
+    expect(validarLinea(nueva({ ev_calculado: 99.9999 }))).toHaveLength(0);
+    expect(validarLinea(nueva({ ev_calculado: 99.99999 }))).not.toHaveLength(0);
+    expect(validarLinea(nueva({ cuota_manual: 10_000 }))).not.toHaveLength(0);
+    expect(validarLinea(nueva({ cuota_manual: 9999.99 }))).toHaveLength(0);
+    expect(validarLinea(nueva({ stake_u: 1000 }))).not.toHaveLength(0);
+    expect(validarLinea(nueva({ stake_u: 999.99 }))).toHaveLength(0);
+    expect(validarLinea(nueva({ stake_eur: 1_000_000 }))).not.toHaveLength(0);
+    expect(() => crearLinea(nueva({ cuota_manual: 196, ev_calculado: 106.8, stake_u: 1500 }))).toThrow();
   });
 
   it("almacén: agregar, actualizar, eliminar", () => {

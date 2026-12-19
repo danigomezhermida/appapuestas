@@ -7,10 +7,12 @@ import { cargarContextoLineas, parsearObjetivos } from "./seguimiento";
 
 const AHORA = new Date("2026-12-19T11:00:00Z"); // 12:00 en Madrid
 const ds = new DemoDataSource({ ahora: () => AHORA });
+/** Próximo partido del equipo 107 (el calendario demo tiene fechas absolutas). */
+const proximo107 = async () => (await ds.getProximoPartidoEquipo(107))!;
 
 describe("cargarFichaPartido (demo)", () => {
   it("partido próximo: filas anteriores al inicio, onces de ambos equipos y árbitro", async () => {
-    const d = await cargarFichaPartido(ds, 101601);
+    const d = await cargarFichaPartido(ds, (await proximo107()).id);
     expect(d).not.toBeNull();
     expect(d!.empezado).toBe(false);
     expect(d!.finalizado).toBe(false);
@@ -30,6 +32,25 @@ describe("cargarFichaPartido (demo)", () => {
     expect(d!.statsPartido).toHaveLength(2);
     expect(Object.keys(d!.filasReales).length).toBeGreaterThan(10);
     expect(d!.filasLocal.every((f) => f.partido_id !== 101501)).toBe(true);
+  });
+
+  it("partido terminado: vistas, medias de liga y árbitro son la foto ANTERIOR al inicio", async () => {
+    const d = await cargarFichaPartido(ds, 101501);
+    const inicio = d!.partido.fecha_utc;
+    const total = (vs: { condicion: string; partidos: number }[]) => vs.find((v) => v.condicion === "total")?.partidos;
+    // tantos partidos en la vista como filas anteriores al inicio (sin el propio partido)
+    expect(total(d!.tempLocal)).toBe(d!.filasLocal.length);
+    expect(total(d!.tempVisitante)).toBe(d!.filasVisitante.length);
+    const actual = await ds.getEquipoTemporada(d!.partido.local_id, d!.temporada);
+    expect(total(actual)).toBeGreaterThan(total(d!.tempLocal)!);
+    const filasLiga = (await ds.getStatsEquiposLiga(d!.partido.liga_id, d!.temporada)).filter((f) => f.fecha_utc < inicio);
+    // v_liga_medias cuenta filas equipo-partido: sólo las anteriores al inicio
+    expect(d!.ligaMedias.find((m) => m.condicion === "total")?.filas).toBe(filasLiga.length);
+    if (d!.arbitro) {
+      expect(d!.arbitro.ultimos.length).toBeGreaterThan(0);
+      expect(d!.arbitro.ultimos.every((u) => u.partido.fecha_utc < inicio && u.partido.id !== 101501)).toBe(true);
+      expect(d!.arbitro.liga?.partidos).toBe(new Set(filasLiga.map((f) => f.partido_id)).size);
+    }
   });
 
   it("id inexistente ⇒ null", async () => {
@@ -59,8 +80,9 @@ describe("cargarFichaEquipo (demo)", () => {
     expect(new Set(d!.filas.map((f) => f.temporada))).toEqual(new Set([d!.temporadaActual, d!.temporadaAnterior]));
     expect(d!.ultimos.length).toBe(10);
     expect(d!.ultimos.every((p) => p.stats_completas)).toBe(true);
-    expect(d!.proximo?.partido_id).toBe(101601);
-    expect(d!.proximo?.es_local).toBe(false);
+    const prox = await proximo107();
+    expect(d!.proximo?.partido_id).toBe(prox.id);
+    expect(d!.proximo?.es_local).toBe(prox.local_id === 107);
     expect(d!.proximo?.rivalTotal?.condicion).toBe("total");
     expect(d!.proximo?.filasRival.length).toBeGreaterThan(0);
     expect(d!.plantilla.length).toBeGreaterThan(15);
@@ -93,12 +115,13 @@ describe("contexto de /seguimiento (demo)", () => {
   });
 
   it("partido, once, hit rate y últimos 5 por línea", async () => {
+    const prox = await proximo107();
     const r = await cargarContextoLineas(ds, [
       {
         client_id: "p",
         modo: "partido",
         tipo_objetivo: "jugador",
-        partido_id: 101601,
+        partido_id: prox.id,
         jugador_id: 10712,
         equipo_id: null,
         mercado: "remates",
@@ -129,13 +152,13 @@ describe("contexto de /seguimiento (demo)", () => {
       },
     ]);
     const p = r.lineas.p;
-    expect(p.partido?.id).toBe(101601);
+    expect(p.partido?.id).toBe(prox.id);
     expect(p.partido?.empezado).toBe(false);
     expect(p.once).toMatch(/^(previsto|oficial)_(titular|suplente)$|^(sin_once|fuera_previsto|no_convocado)$/);
     expect(p.hit!.total).toBeGreaterThan(0);
     expect(p.ultimos5.length).toBeLessThanOrEqual(5);
     // radar de equipo: próximo partido del equipo
-    expect(r.lineas.r.partido?.id).toBe(101601);
+    expect(r.lineas.r.partido?.id).toBe(prox.id);
     expect(r.lineas.r.once).toBeNull();
     expect(r.lineas.r.ultimos5).toHaveLength(5);
     // total de partido: partido terminado con marcador

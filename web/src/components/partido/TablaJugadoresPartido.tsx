@@ -375,7 +375,17 @@ export function TablaJugadoresPartido(props: PropsTablaJugadores) {
                     </td>
                     <td className="num px-2 py-2 text-right">{formatNumero(r.p90, 2)}</td>
                     <td className="num px-2 py-2 text-right">{formatNumero(r.media, 1)}</td>
-                    <td className="num px-2 py-2 text-right font-semibold text-texto">{formatPct(r.p, 1)}</td>
+                    <td className="num px-2 py-2 text-right font-semibold text-texto">
+                      {formatPct(r.p, 1)}
+                      {r.anterior ? (
+                        <abbr
+                          className="ml-0.5 text-aviso no-underline"
+                          title={`Prior con la temporada anterior (${r.anterior.partidos} partidos): muestra corta esta temporada`}
+                        >
+                          *<span className="sr-only"> (prior con la temporada anterior: {r.anterior.partidos} partidos)</span>
+                        </abbr>
+                      ) : null}
+                    </td>
                     <td className="num px-2 py-2 text-right text-acento">{formatCuotaMinima(f.cuota)}</td>
                     {props.finalizado ? (
                       <td className="num px-2 py-2 text-right">
@@ -404,6 +414,7 @@ export function TablaJugadoresPartido(props: PropsTablaJugadores) {
                           lado,
                           p_modelo: r.p,
                           contexto: {
+                            p_push: r.p_push > 0 ? r.p_push : null,
                             titulo: nombreLinea,
                             subtitulo: props.partido.empezado ? "Radar fijo" : props.partido.titulo,
                             fecha_utc: props.partido.empezado ? null : props.partido.fecha_utc,
@@ -424,7 +435,8 @@ export function TablaJugadoresPartido(props: PropsTablaJugadores) {
         Hit U10 y media: últimos 10 partidos de liga de la temporada{props.antesDe ? " anteriores a este partido" : ""}
         {statsTitular ? " en los que fue titular (los partidos como suplente no cuentan)" : ""}. P90 por 90 minutos de la temporada
         {statsTitular ? " como titular" : ""}. «p modelo» es una estimación estadística (no una garantía) que ajusta minutos esperados según el once,
-        local/visitante y rival. Cuota mín. = max(tu cuota mínima; (1 + EV mínimo)/p).
+        local/visitante y rival. <span className="text-aviso">*</span> = menos de 270 min esta temporada: el prior del modelo incluye la
+        temporada anterior (solo liga). Cuota mín. = max(tu cuota mínima; (1 + EV mínimo)/p).
         {props.partido.empezado ? " El partido ya empezó: ★ guarda la línea en tu radar fijo." : ""}
       </p>
     </div>

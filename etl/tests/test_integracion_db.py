@@ -17,6 +17,7 @@ from decimal import Decimal
 import psycopg
 import pytest
 from conftest import FotmobFalso, cargar
+from contratos import cargar_casos, claves_sql, resolver_python
 from pg import base_datos_temporal, preparar_supabase, servidor_postgres
 from psycopg.rows import dict_row
 
@@ -497,6 +498,136 @@ def test_mercados_python_coinciden_con_sql(cargada, conn):
             ).fetchone()["v"]
             py = mercados.valor_mercado_equipo(f, m)
             assert (None if sql is None else float(sql)) == py, m
+
+
+# =============================================================================
+# Golden compartido del resolver (docs/contratos/resolver_casos.json)
+# =============================================================================
+COLS_STATS_EQUIPO = ("goles", "goles_encajados", "goles_1p", "corners", "amarillas", "rojas",
+                     "remates", "remates_puerta", "faltas_cometidas")  # fmt: skip
+COLS_STATS_JUGADOR = ("minutos", "remates", "remates_puerta", "faltas_cometidas", "faltas_recibidas",
+                      "entradas", "amarillas", "rojas", "goles", "asistencias")  # fmt: skip
+
+
+def _cargar_golden(c, doc) -> tuple[dict[str, uuid.UUID], dict[str, dict[int, int]]]:
+    """Inserta las entidades/stats/líneas del golden con ids reales. Devuelve
+    ``{id_caso: id_linea}`` y el mapa de ids simbólicos → reales por tipo."""
+    fecha, temporada = datetime(2026, 12, 13, 20, 0, tzinfo=UTC), "2026-27"
+    liga = c.execute(
+        "insert into ligas (slug, nombre, pais, nivel, fuente_id) values "
+        "('golden', 'Golden', 'XX', 1, 'test:golden') returning id"
+    ).fetchone()["id"]
+    ids: dict[str, dict[int, int]] = {"equipo": {}, "jugador": {}, "partido": {}}
+    for e in doc["equipos"]:
+        ids["equipo"][e] = c.execute(
+            "insert into equipos (fuente_id, nombre, liga_id) values (%s, %s, %s) returning id",
+            (f"test:eq:{e}", f"Equipo {e}", liga),
+        ).fetchone()["id"]
+    for j in doc["jugadores"]:
+        ids["jugador"][j["id"]] = c.execute(
+            "insert into jugadores (fuente_id, nombre, equipo_id) values (%s, %s, %s) returning id",
+            (f"test:j:{j['id']}", f"Jugador {j['id']}", ids["equipo"][j["equipo_id"]]),
+        ).fetchone()["id"]
+    partidos = {p["id"]: p for p in doc["partidos"]}
+    for p in doc["partidos"]:
+        ids["partido"][p["id"]] = c.execute(
+            "insert into partidos (fuente_id, liga_id, temporada, fecha_utc, estado, local_id, visitante_id, "
+            "stats_completas) values (%s, %s, %s, %s, %s, %s, %s, %s) returning id",
+            (f"test:p:{p['id']}", liga, temporada, fecha, p["estado"], ids["equipo"][p["local_id"]],
+             ids["equipo"][p["visitante_id"]], p["stats_completas"]),
+        ).fetchone()["id"]  # fmt: skip
+
+    def contexto(partido_id: int, equipo_id: int) -> tuple:
+        p = partidos[partido_id]
+        es_local = p["local_id"] == equipo_id
+        rival = p["visitante_id"] if es_local else p["local_id"]
+        return ids["partido"][partido_id], ids["equipo"][equipo_id], ids["equipo"][rival], es_local
+
+    for s in doc["statsEquipo"]:
+        pid, eid, rid, es_local = contexto(s["partido_id"], s["equipo_id"])
+        c.execute(
+            f"insert into stats_equipo_partido (partido_id, equipo_id, rival_id, es_local, temporada, liga_id, "
+            f"fecha_utc, {', '.join(COLS_STATS_EQUIPO)}) values ({', '.join(['%s'] * (7 + len(COLS_STATS_EQUIPO)))})",
+            (pid, eid, rid, es_local, temporada, liga, fecha, *(s.get(k) for k in COLS_STATS_EQUIPO)),
+        )
+    for s in doc["statsJugador"]:
+        pid, eid, rid, es_local = contexto(s["partido_id"], s["equipo_id"])
+        c.execute(
+            f"insert into stats_jugador_partido (partido_id, jugador_id, equipo_id, rival_id, liga_id, temporada, "
+            f"fecha_utc, es_local, es_titular, {', '.join(COLS_STATS_JUGADOR)}) "
+            f"values ({', '.join(['%s'] * (9 + len(COLS_STATS_JUGADOR)))})",
+            (pid, ids["jugador"][s["jugador_id"]], eid, rid, liga, temporada, fecha, es_local, True,
+             *(s.get(k) for k in COLS_STATS_JUGADOR)),
+        )  # fmt: skip
+    user = uuid.uuid4()
+    c.execute("insert into auth.users (id) values (%s)", (user,))
+    lineas = {}
+    for caso in doc["casos"]:
+        lineas[caso["id"]] = c.execute(
+            "insert into seguimiento_lineas (user_id, modo, partido_id, tipo_objetivo, jugador_id, equipo_id, "
+            "mercado, linea, lado, estado) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id",
+            (user, caso["modo"], ids["partido"][caso["partido_id"]], caso["tipo_objetivo"],
+             ids["jugador"].get(caso["jugador_id"]), ids["equipo"].get(caso["equipo_id"]),
+             caso["mercado"], caso["linea"], caso["lado"], caso["estado"]),
+        ).fetchone()["id"]  # fmt: skip
+    return lineas, ids
+
+
+def test_resolver_golden_compartido(servidor):
+    """El resolver SQL (todas las migraciones) produce exactamente lo que fija el golden,
+    que también recorren la réplica Python (test_contratos.py) y la web (vitest)."""
+    doc = cargar_casos()
+    with base_datos_temporal(servidor) as url:
+        preparar_supabase(url)
+        _migrar(url)
+        with psycopg.connect(url, autocommit=True, row_factory=dict_row) as c:
+            lineas, ids = _cargar_golden(c, doc)
+            n = c.execute("select resolver_lineas_pendientes() as n").fetchone()["n"]
+            assert c.execute("select resolver_lineas_pendientes() as n").fetchone()["n"] == 0  # idempotente
+            res = {
+                r["id"]: r
+                for r in c.execute("select id, estado, valor_real, resuelta_en from seguimiento_lineas")
+            }
+            for caso in doc["casos"]:
+                r = res[lineas[caso["id"]]]
+                esperado = caso["esperado"]
+                obtenido = (r["estado"], None if r["valor_real"] is None else float(r["valor_real"]))
+                assert obtenido == (esperado["estado"], esperado["valor_real"]), (caso["id"], caso["nota"])
+            resueltas = [
+                x
+                for x in doc["casos"]
+                if x["estado"] == "pendiente" and x["esperado"]["estado"] != "pendiente"
+            ]
+            assert n == len(resueltas)
+            # la réplica Python da lo mismo que SQL caso a caso
+            py = resolver_python(doc)
+            for caso in doc["casos"]:
+                r = res[lineas[caso["id"]]]
+                assert py[caso["id"]] == (
+                    r["estado"],
+                    None if r["valor_real"] is None else float(r["valor_real"]),
+                ), caso["id"]
+            # btts_rate ignora los partidos con marcador desconocido
+            for v in doc["v_equipo_temporada"]:
+                fila = c.execute(
+                    "select partidos, btts_rate from v_equipo_temporada where equipo_id = %s and condicion = %s",
+                    (ids["equipo"][v["equipo_id"]], v["condicion"]),
+                ).fetchone()
+                assert fila["partidos"] == v["partidos"], v
+                assert float(fila["btts_rate"]) == pytest.approx(v["btts_rate"], abs=1e-3), v
+            # claves de mercado de las funciones realmente instaladas == Python
+            cuerpos = {
+                f: c.execute("select pg_get_functiondef(%s::regprocedure) as d", (firma,)).fetchone()["d"]
+                for f, firma in (
+                    ("valor_mercado_jugador", "valor_mercado_jugador(stats_jugador_partido, text)"),
+                    ("valor_mercado_equipo", "valor_mercado_equipo(stats_equipo_partido, text)"),
+                    ("resolver_lineas_pendientes", "resolver_lineas_pendientes()"),
+                )
+            }
+            sql = claves_sql(cuerpos)
+            assert sql["MERCADOS_JUGADOR"] == list(mercados.MERCADOS_JUGADOR)
+            assert sql["MERCADOS_EQUIPO"] == list(mercados.MERCADOS_EQUIPO)
+            assert sql["MERCADOS_PARTIDO"] == list(mercados.MERCADOS_PARTIDO)
 
 
 # =============================================================================

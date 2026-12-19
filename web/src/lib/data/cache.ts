@@ -21,9 +21,10 @@ import { cargarJornada, esDiaDePartido, partidoEnVentanaViva } from "./jornada";
 import { cargarFichaPartido } from "./partido";
 import { cargarTendencias } from "./tendencias";
 
-export async function jornadaCacheada(fecha: string | null) {
+/** `hoy`: día civil de Madrid resuelto fuera de la caché (clave nueva a medianoche). */
+export async function jornadaCacheada(fecha: string | null, hoy: string) {
   "use cache";
-  const d = await cargarJornada(getDataSource(), fecha);
+  const d = await cargarJornada(getDataSource(), fecha, hoy);
   if (esDiaDePartido(d)) cacheLife("jornada");
   else cacheLife("estadisticas");
   return d;
@@ -58,10 +59,15 @@ export async function perfilArbitroCacheado(id: number, temporada: string | null
   return cargarPerfilArbitro(getDataSource(), id, temporada);
 }
 
-export async function tendenciasCacheadas(f: FiltrosTendencias) {
+/**
+ * `hoy` (día civil de Madrid) entra en la clave para que el rango de días cambie a medianoche.
+ * Quien lo lea debe volver a filtrar con la hora actual los partidos que ya empezaron
+ * (`sinPartidosEmpezados`): la entrada puede tener hasta 10 min (o más si está obsoleta).
+ */
+export async function tendenciasCacheadas(f: FiltrosTendencias, hoy: string) {
   "use cache";
   cacheLife("estadisticas");
-  return cargarTendencias(getDataSource(), f);
+  return cargarTendencias(getDataSource(), f, hoy);
 }
 
 export async function busquedaCacheada(q: string) {

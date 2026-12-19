@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { EsqueletoJornada } from "@/components/ui/esqueletos";
 import { CabeceraPagina, cx, Escudo, InsigniaOnce, Insignia, Tarjeta } from "@/components/ui/basicos";
@@ -7,7 +8,7 @@ import type { PartidoDetalle } from "@/lib/data";
 import { jornadaCacheada } from "@/lib/data/cache";
 import { metaPagina } from "@/lib/sitio";
 import { claveVista } from "@/lib/data/jornada";
-import { sumarDias } from "@/lib/fechas";
+import { fechaMadrid, sumarDias } from "@/lib/fechas";
 import { metricasCruce, type MetricasCruce, type MetricasLado } from "@/lib/contexto";
 import { etiquetaDia, formatFechaLarga, formatHora, formatNumero } from "@/lib/format";
 
@@ -16,6 +17,7 @@ export const metadata: Metadata = metaPagina({
   descripcion:
     "Partidos de hoy y de los próximos días de 7 ligas, ordenados por liga y hora, con goles, xG, córners y BTTS de local en casa y visitante fuera. Estimaciones estadísticas, no garantías.",
   ruta: "/",
+  absoluto: true,
 });
 
 export default function JornadaPage({ searchParams }: PageProps<"/">) {
@@ -29,7 +31,12 @@ export default function JornadaPage({ searchParams }: PageProps<"/">) {
 
 async function Jornada({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const sp = await searchParams;
-  const { ahora: ahoraIso, hoy, fecha: pedida, partidos, vistas } = await jornadaCacheada(typeof sp.fecha === "string" ? sp.fecha : null);
+  await connection();
+  // «Hoy» se resuelve fuera de la caché: a medianoche cambia la clave y no se sirve el día anterior.
+  const { ahora: ahoraIso, hoy, fecha: pedida, partidos, vistas, vistasAFecha } = await jornadaCacheada(
+    typeof sp.fecha === "string" ? sp.fecha : null,
+    fechaMadrid(new Date()),
+  );
   const ahora = new Date(ahoraIso);
 
   // Agrupado por liga (orden de ligas.orden) y, dentro, por hora de inicio.
@@ -58,7 +65,7 @@ async function Jornada({ searchParams }: { searchParams: PageProps<"/">["searchP
             href={d === hoy ? "/" : `/?fecha=${d}`}
             aria-current={d === pedida ? "date" : undefined}
             className={cx(
-              "flex h-10 shrink-0 items-center rounded-lg border px-3 text-sm font-medium transition-colors duration-150 lg:h-[34px]",
+              "flex h-10 shrink-0 items-center rounded-lg border px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-offset-[-2px] lg:h-[34px]",
               d === pedida
                 ? "border-acento/40 bg-acento-suave text-acento"
                 : "border-borde bg-superficie text-texto-2 hover:border-borde-fuerte hover:text-texto",
@@ -76,9 +83,9 @@ async function Jornada({ searchParams }: { searchParams: PageProps<"/">["searchP
             type="date"
             name="fecha"
             defaultValue={pedida}
-            className="h-10 lg:h-[34px] rounded-lg border border-borde bg-superficie px-2 text-sm text-texto-2 [color-scheme:dark]"
+            className="h-10 lg:h-[34px] rounded-lg border border-borde bg-superficie px-2 text-base lg:text-sm text-texto-2 [color-scheme:dark]"
           />
-          <button type="submit" className="h-10 lg:h-[34px] rounded-lg border border-borde bg-superficie px-3 text-sm font-medium text-texto-2 hover:text-texto">
+          <button type="submit" className="h-10 min-w-10 lg:h-[34px] lg:min-w-0 rounded-lg border border-borde bg-superficie px-3 text-sm font-medium text-texto-2 hover:text-texto">
             Ir
           </button>
         </form>
@@ -109,6 +116,10 @@ async function Jornada({ searchParams }: { searchParams: PageProps<"/">["searchP
               </ul>
             </Tarjeta>
           ))}
+          <p className="text-[11px] text-texto-3">
+            Medias por partido de la temporada (solo liga)
+            {vistasAFecha ? ", con los partidos jugados antes de este día" : ""}. Estimaciones estadísticas, no garantías.
+          </p>
         </div>
       )}
     </>
@@ -193,7 +204,7 @@ function FilaPartido({ p, m }: { p: PartidoDetalle; m: MetricasCruce }) {
   return (
     <Link
       href={`/partido/${p.id}`}
-      className="block px-4 py-3 transition-colors duration-150 hover:bg-superficie-2 focus-visible:bg-superficie-2"
+      className="block px-4 py-3 transition-colors duration-150 hover:bg-superficie-2 focus-visible:bg-superficie-2 focus-visible:outline-offset-[-2px]"
     >
       <div className={cx(REJILLA, "gap-y-1.5")}>
         <div className="row-span-2 flex flex-col items-start gap-1 self-start">

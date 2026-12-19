@@ -72,6 +72,7 @@ export function TarjetaTendencia({
     lado: "mas",
     p_modelo: t.p,
     contexto: {
+      p_push: t.p_push > 0 ? t.p_push : null,
       titulo: `${t.tipo === "partido" ? cruce : nombre} · ${lineaTxt}`,
       subtitulo: cruce,
       fecha_utc: t.proximo.fecha_utc,
@@ -136,12 +137,20 @@ export function TarjetaTendencia({
           )}
           <Dato etiqueta="Media" valor={formatNumero(t.resumen.promedio, filtros.mercado === "btts" ? 2 : 1)} />
           <Dato
-            etiqueta="Modelo"
+            etiqueta={t.muestra_anterior ? "Modelo*" : "Modelo"}
             valor={formatPct(t.p)}
-            title={`Estimación estadística del modelo${t.muestra_modelo !== null ? ` (muestra: ${t.muestra_modelo} partidos)` : ""}`}
+            title={`Estimación estadística del modelo${t.muestra_modelo !== null ? ` (muestra: ${t.muestra_modelo} partidos esta temporada${t.muestra_anterior ? ` + temporada anterior en el prior: ${t.muestra_anterior.partidos} partidos` : ""})` : ""}`}
           />
         </dl>
       </div>
+      {t.muestra_anterior ? (
+        // Nunca mezclar temporadas sin avisarlo (PLAN §0.2): la p de esta tarjeta se apoya en la anterior.
+        <p className="-mt-1 text-[11px] text-aviso">
+          * Modelo: muestra corta esta temporada ({t.muestra_modelo ?? 0} {t.muestra_modelo === 1 ? "partido" : "partidos"}); el
+          prior incluye la temporada anterior ({t.muestra_anterior.partidos}{" "}
+          {t.muestra_anterior.partidos === 1 ? "partido" : "partidos"}).
+        </p>
+      ) : null}
       <div className="h-1 overflow-hidden rounded-full bg-superficie-3" aria-hidden="true">
         <div className="h-full rounded-full bg-acento" style={{ width: `${Math.round((hit.tasa ?? 0) * 100)}%` }} />
       </div>

@@ -10,6 +10,12 @@ import { idValido } from "@/lib/ids";
  * Si la comprobación falla (red, timeout), la petición sigue normalmente.
  */
 export async function proxy(req: NextRequest) {
+  // /cuenta no existe en modo demo: misma respuesta 404 (y mismo título) que cualquier ruta
+  // inexistente. La página prerenderizada con notFound() saldría con 404 pero sin <title>.
+  if (/^\/cuenta\/?$/.test(req.nextUrl.pathname)) {
+    const demo = !process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+    return demo ? NextResponse.rewrite(new URL("/_no-encontrado/cuenta", req.url)) : NextResponse.next();
+  }
   const m = /^\/(jugador|equipo|partido|arbitro)\/([^/]+)\/?$/.exec(req.nextUrl.pathname);
   if (!m) return NextResponse.next();
   const tipo = m[1] as TipoEntidad;
@@ -23,5 +29,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/jugador/:id", "/equipo/:id", "/partido/:id", "/arbitro/:id"],
+  matcher: ["/jugador/:id", "/equipo/:id", "/partido/:id", "/arbitro/:id", "/cuenta"],
 };

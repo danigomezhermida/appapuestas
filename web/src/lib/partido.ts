@@ -493,6 +493,26 @@ export interface FilaTablaJugador {
   p: number | null;
   /** Probabilidad de push (línea entera); 0 con líneas x,5. */
   p_push: number;
+  /**
+   * Si el prior del modelo incluye la temporada anterior (< 270 min esta temporada), su
+   * muestra; null si no. Debe mostrarse junto a p (PLAN §0 regla 2, §5.1).
+   */
+  anterior: MuestraAnterior | null;
+}
+
+/** Muestra de la temporada anterior usada en el prior del modelo. */
+export interface MuestraAnterior {
+  partidos: number;
+  minutos: number | null;
+}
+
+/** Extrae la muestra de temporada anterior de una estimación (null si no se usó). */
+export function muestraAnterior(m: {
+  usa_temporada_anterior: boolean;
+  partidos_temporada_anterior: number;
+  minutos_temporada_anterior: number | null;
+}): MuestraAnterior | null {
+  return m.usa_temporada_anterior ? { partidos: m.partidos_temporada_anterior, minutos: m.minutos_temporada_anterior } : null;
 }
 
 export interface EntradaFilaTabla {
@@ -526,6 +546,7 @@ export function filaTablaJugador(e: EntradaFilaTabla): FilaTablaJugador {
   const valores = u10.map((f) => valorMercadoJugador(f, e.mercado));
   let p: number | null = null;
   let pPush = 0;
+  let anterior: MuestraAnterior | null = null;
   if (temporada.length || e.filasAnterior.length) {
     try {
       const pos = e.jugador.jugador.posicion;
@@ -545,6 +566,7 @@ export function filaTablaJugador(e: EntradaFilaTabla): FilaTablaJugador {
       });
       p = est.p;
       pPush = probabilidadPush(e.linea, est.p_mas, est.p_menos);
+      anterior = muestraAnterior(est.muestra);
     } catch {
       p = null;
     }
@@ -557,6 +579,7 @@ export function filaTablaJugador(e: EntradaFilaTabla): FilaTablaJugador {
     p90: p90(vista, e.mercado),
     p,
     p_push: pPush,
+    anterior,
   };
 }
 

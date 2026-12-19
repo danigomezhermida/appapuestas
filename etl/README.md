@@ -85,10 +85,10 @@ export FOTMOB_CACHE_DIR=.cache/fotmob
 ## Configurar Supabase
 
 1. Crea el proyecto en Supabase (cuenta personal).
-2. Aplica las migraciones **en orden** (`0001` → `0004`) y después el seed. Tres opciones:
+2. Aplica las migraciones **en orden** (`0001` → `0005`) y después el seed. Tres opciones:
    - **SQL Editor** de Supabase: pega y ejecuta `supabase/migrations/0001_schema.sql`,
-     `0002_rls.sql`, `0003_views.sql`, `0004_resolver_lineas.sql` y por último
-     `supabase/seed.sql`.
+     `0002_rls.sql`, `0003_views.sql`, `0004_resolver_lineas.sql`, `0005_btts_null.sql` y
+     por último `supabase/seed.sql`.
    - **psql**: `for f in supabase/migrations/*.sql supabase/seed.sql; do psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f "$f"; done`
    - **Este ETL**: `python -m futbol_etl migrar && python -m futbol_etl seed`
      (o el workflow *ETL manual* en GitHub).
@@ -148,9 +148,13 @@ python -m futbol_etl resolver                 # select resolver_lineas_pendiente
   que cambiar el cron a `30 4 * * *` entre finales de marzo y finales de octubre.
 - Las ejecuciones programadas de GitHub pueden retrasarse unos minutos en horas punta.
 - Cada workflow tiene su grupo de `concurrency` sin cancelación: una ejecución nueva
-  espera a que termine la anterior del mismo tipo. *ETL manual* comparte grupo con la
-  diaria para que un backfill largo no coincida con ella. Diaria y onces sí pueden
-  coincidir: todas las escrituras son UPSERT idempotentes.
+  espera a que termine la anterior del mismo tipo (`etl-diaria`, `etl-onces`,
+  `etl-manual`). Los grupos son distintos a propósito: GitHub sólo deja UNA ejecución
+  pendiente por grupo y cancela la pendiente cuando se encola otra, así que si *ETL
+  manual* compartiera grupo con la diaria, lanzar otra tanda de backfill mientras la
+  diaria espera la cancelaría sin aviso (se perdería la carga del día y la resolución de
+  líneas). Diaria, onces y manual pueden coincidir: todas las escrituras son UPSERT
+  idempotentes y las migraciones re-ejecutables.
 - Coste: `onces` se ejecuta ~250 veces/semana pero casi siempre termina en segundos
   (consulta la BD y sale). En repos privados cuenta contra los minutos gratuitos.
 

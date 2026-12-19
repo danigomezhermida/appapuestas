@@ -39,6 +39,13 @@ import {
 } from "./fuente";
 
 const PAGINA = 1000;
+/** Ids por consulta `in.(…)` (longitud de URL). */
+const LOTE_IDS = 200;
+/** Páginas pedidas a la vez cuando una consulta pasa de 1000 filas. */
+const PAGINAS_PARALELAS = 4;
+/** Columnas de stats_jugador_partido que necesita calcularPriorPosicion (posición, minutos y mercados). */
+const COLUMNAS_PRIOR =
+  "partido_id,jugador_id,posicion,minutos,remates,remates_puerta,faltas_cometidas,faltas_recibidas,entradas,amarillas,rojas,goles,asistencias";
 /** Tiempo de vida de las cachés en memoria del servidor (catálogo y agregados). */
 const TTL_MS = 10 * 60_000;
 
@@ -107,15 +114,25 @@ export class SupabaseDataSource implements DataSource {
     return ((data as T[] | null) ?? []).map((f) => numerizar(f as object) as T);
   }
 
-  /** Recorre todas las páginas de una consulta (PostgREST limita a 1000 filas). */
+  /**
+   * Recorre todas las páginas de una consulta (PostgREST limita a 1000 filas). La primera
+   * página va sola (casi todas las consultas caben en ella); si viene llena, las siguientes
+   * se piden de PAGINAS_PARALELAS en PAGINAS_PARALELAS. `construir` debe fijar un orden estable.
+   */
   private async todas<T>(
     construir: (desde: number, hasta: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
   ): Promise<T[]> {
-    const res: T[] = [];
-    for (let desde = 0; ; desde += PAGINA) {
-      const pagina = await this.q<T>(construir(desde, desde + PAGINA - 1));
-      res.push(...pagina);
-      if (pagina.length < PAGINA) break;
+    const res: T[] = await this.q<T>(construir(0, PAGINA - 1));
+    if (res.length < PAGINA) return res;
+    for (let desde = PAGINA; ; desde += PAGINA * PAGINAS_PARALELAS) {
+      const paginas = await Promise.all(
+        Array.from({ length: PAGINAS_PARALELAS }, (_, i) => {
+          const a = desde + i * PAGINA;
+          return this.q<T>(construir(a, a + PAGINA - 1));
+        }),
+      );
+      for (const pg of paginas) res.push(...pg);
+      if (paginas.some((pg) => pg.length < PAGINA)) break;
     }
     return res;
   }
@@ -262,6 +279,24 @@ export class SupabaseDataSource implements DataSource {
     return onces.filter((o) => porId.has(o.jugador_id)).map((o) => ({ ...o, jugador: porId.get(o.jugador_id) as Jugador }));
   }
 
+  async getOncesPartidos(partidoIds: number[]): Promise<OnceDetalle[]> {
+    const ids = unicos(partidoIds);
+    if (!ids.length) return [];
+    const onces = await this.todas<PartidoOnce>((a, b) =>
+      this.sb.from("partido_onces").select("*").in("partido_id", ids).order("partido_id").order("jugador_id").range(a, b),
+    );
+    if (!onces.length) return [];
+    // Por lotes: cientos de ids en un `in.(…)` alargan demasiado la URL de PostgREST.
+    const jugIds = unicos(onces.map((o) => o.jugador_id));
+    const lotes: number[][] = [];
+    for (let i = 0; i < jugIds.length; i += LOTE_IDS) lotes.push(jugIds.slice(i, i + LOTE_IDS));
+    const jugadores = (
+      await Promise.all(lotes.map((l) => this.q<Jugador>(this.sb.from("jugadores").select("*").in("id", l))))
+    ).flat();
+    const porId = new Map(jugadores.map((j) => [j.id, j]));
+    return onces.filter((o) => porId.has(o.jugador_id)).map((o) => ({ ...o, jugador: porId.get(o.jugador_id) as Jugador }));
+  }
+
   async getOncesJugador(jugadorId: number, partidoIds: number[]): Promise<PartidoOnce[]> {
     if (!partidoIds.length) return [];
     return this.q<PartidoOnce>(this.sb.from("partido_onces").select("*").eq("jugador_id", jugadorId).in("partido_id", partidoIds));
@@ -296,22 +331,24 @@ export class SupabaseDataSource implements DataSource {
     );
   }
 
-  async getStatsJugadoresLiga(ligaId: number, temporada: string): Promise<StatsJugadorPartido[]> {
-    return this.todas<StatsJugadorPartido>((a, b) =>
-      this.sb
-        .from("stats_jugador_partido")
-        .select("*")
-        .eq("liga_id", ligaId)
-        .eq("temporada", temporada)
-        .order("partido_id")
-        .order("jugador_id")
-        .range(a, b),
-    );
+  async getStatsJugadoresLiga(ligaId: number, temporada: string, antes?: string): Promise<StatsJugadorPartido[]> {
+    return this.todas<StatsJugadorPartido>((a, b) => {
+      let c = this.sb.from("stats_jugador_partido").select("*").eq("liga_id", ligaId).eq("temporada", temporada);
+      if (antes) c = c.lt("fecha_utc", antes);
+      return c.order("partido_id").order("jugador_id").range(a, b);
+    });
   }
 
-  getPriorPosicion(ligaId: number, temporada: string): Promise<PriorPosicionLiga> {
-    return this.cachePrior.get(`${ligaId}|${temporada}`, async () =>
-      calcularPriorPosicion(await this.getStatsJugadoresLiga(ligaId, temporada)),
+  getPriorPosicion(ligaId: number, temporada: string, antes?: string): Promise<PriorPosicionLiga> {
+    // Sólo las columnas que usa el prior (no `select *`): ~10 000 filas por liga y temporada.
+    return this.cachePrior.get(`${ligaId}|${temporada}|${antes ?? ""}`, async () =>
+      calcularPriorPosicion(
+        await this.todas<StatsJugadorPartido>((a, b) => {
+          let c = this.sb.from("stats_jugador_partido").select(COLUMNAS_PRIOR).eq("liga_id", ligaId).eq("temporada", temporada);
+          if (antes) c = c.lt("fecha_utc", antes);
+          return c.order("partido_id").order("jugador_id").range(a, b);
+        }),
+      ),
     );
   }
 
@@ -340,6 +377,14 @@ export class SupabaseDataSource implements DataSource {
         .order("equipo_id")
         .range(a, b),
     );
+  }
+
+  async getStatsEquiposLiga(ligaId: number, temporada: string, antes?: string): Promise<StatsEquipoPartido[]> {
+    return this.todas<StatsEquipoPartido>((a, b) => {
+      let c = this.sb.from("stats_equipo_partido").select("*").eq("liga_id", ligaId).eq("temporada", temporada);
+      if (antes) c = c.lt("fecha_utc", antes);
+      return c.order("partido_id").order("equipo_id").range(a, b);
+    });
   }
 
   async getStatsPartido(partidoId: number) {
@@ -379,9 +424,10 @@ export class SupabaseDataSource implements DataSource {
     return v ?? null;
   }
 
-  async getUltimosPartidosArbitro(arbitroId: number, limite = 10, temporada?: string): Promise<PartidoArbitro[]> {
+  async getUltimosPartidosArbitro(arbitroId: number, limite = 10, temporada?: string, antes?: string): Promise<PartidoArbitro[]> {
     let consulta = this.sb.from("partidos").select("*").eq("arbitro_id", arbitroId).eq("stats_completas", true);
     if (temporada) consulta = consulta.eq("temporada", temporada);
+    if (antes) consulta = consulta.lt("fecha_utc", antes);
     const partidos = await this.q<Partido>(consulta.order("fecha_utc", { ascending: false }).limit(limite));
     if (!partidos.length) return [];
     const [det, stats] = await Promise.all([
@@ -406,29 +452,28 @@ export class SupabaseDataSource implements DataSource {
     });
   }
 
-  getMediasArbitrajeLiga(ligaId: number, temporada: string): Promise<MediasArbitrajeLiga | null> {
-    return this.cacheArbitrajeLiga.get(`${ligaId}|${temporada}`, async () => {
+  getMediasArbitrajeLiga(ligaId: number, temporada: string, antes?: string): Promise<MediasArbitrajeLiga | null> {
+    return this.cacheArbitrajeLiga.get(`${ligaId}|${temporada}|${antes ?? ""}`, async () => {
       const [partidos, stats] = await Promise.all([
-        this.todas<Partido>((a, b) =>
-          this.sb
+        this.todas<Partido>((a, b) => {
+          let c = this.sb
             .from("partidos")
             .select("id,temporada,stats_completas,penaltis_local,penaltis_visitante")
             .eq("liga_id", ligaId)
             .eq("temporada", temporada)
-            .eq("stats_completas", true)
-            .order("id")
-            .range(a, b),
-        ),
-        this.todas<StatsEquipoPartido>((a, b) =>
-          this.sb
+            .eq("stats_completas", true);
+          if (antes) c = c.lt("fecha_utc", antes);
+          return c.order("id").range(a, b);
+        }),
+        this.todas<StatsEquipoPartido>((a, b) => {
+          let c = this.sb
             .from("stats_equipo_partido")
             .select("partido_id,faltas_cometidas,amarillas,rojas")
             .eq("liga_id", ligaId)
-            .eq("temporada", temporada)
-            .order("partido_id")
-            .order("equipo_id")
-            .range(a, b),
-        ),
+            .eq("temporada", temporada);
+          if (antes) c = c.lt("fecha_utc", antes);
+          return c.order("partido_id").order("equipo_id").range(a, b);
+        }),
       ]);
       const porPartido = new Map<number, StatsEquipoPartido[]>();
       for (const s of stats) {
@@ -472,13 +517,38 @@ export class SupabaseDataSource implements DataSource {
     );
     const completos = partidos.filter((p) => p.stats_completas).map((p) => p.id);
     if (!completos.length) return { partidos, statsJugador: [], statsEquipo: [] };
+    // Paginado y con orden estable: PostgREST corta en 1000 filas y una fila de jugador perdida
+    // anularía su línea (jugador «sin minutos»). Los ids van por lotes (longitud de URL).
+    const lotes = (ids: number[]) => {
+      const res: number[][] = [];
+      for (let i = 0; i < ids.length; i += LOTE_IDS) res.push(ids.slice(i, i + LOTE_IDS));
+      return res;
+    };
+    const jugIds = unicos(jugadorIds);
     const [statsEquipo, statsJugador] = await Promise.all([
-      this.q<StatsEquipoPartido>(this.sb.from("stats_equipo_partido").select("*").in("partido_id", completos)),
-      jugadorIds.length
-        ? this.q<StatsJugadorPartido>(
-            this.sb.from("stats_jugador_partido").select("*").in("partido_id", completos).in("jugador_id", jugadorIds),
-          )
-        : Promise.resolve([] as StatsJugadorPartido[]),
+      Promise.all(
+        lotes(completos).map((ps) =>
+          this.todas<StatsEquipoPartido>((a, b) =>
+            this.sb.from("stats_equipo_partido").select("*").in("partido_id", ps).order("partido_id").order("equipo_id").range(a, b),
+          ),
+        ),
+      ).then((x) => x.flat()),
+      Promise.all(
+        lotes(completos).flatMap((ps) =>
+          lotes(jugIds).map((js) =>
+            this.todas<StatsJugadorPartido>((a, b) =>
+              this.sb
+                .from("stats_jugador_partido")
+                .select("*")
+                .in("partido_id", ps)
+                .in("jugador_id", js)
+                .order("partido_id")
+                .order("jugador_id")
+                .range(a, b),
+            ),
+          ),
+        ),
+      ).then((x) => x.flat()),
     ]);
     return { partidos, statsJugador, statsEquipo };
   }

@@ -3,7 +3,10 @@
  * `resolver_lineas_pendientes()` (supabase/migrations/0004_resolver_lineas.sql):
  *   · sólo estado 'pendiente' y modo 'partido', con partido en stats_completas o cancelado
  *   · partido cancelado                              → 'anulada'
- *   · jugador sin fila de stats o con 0 minutos      → 'anulada' (valor_real null)
+ *   · jugador sin fila de stats o con 0 minutos      → 'anulada' (valor_real null), pero sólo si
+ *     llegaron las filas de equipo del partido: sin ellas los datos están incompletos (p. ej. una
+ *     respuesta truncada) y la línea se reintenta en vez de anularse para siempre. En SQL las
+ *     filas de equipo existen siempre con stats_completas, así que el resultado es el mismo.
  *   · equipo/partido sin filas o valor NULL          → se deja pendiente (reintento)
  *   · valor = línea                                  → 'anulada' (push)
  *   · 'mas': verde si valor > línea · 'menos': verde si valor < línea · si no 'rojo'
@@ -45,6 +48,7 @@ export function resolverLineasLocales(
   const partidos = new Map(datos.partidos.map((p) => [p.id, p]));
   const sj = new Map(datos.statsJugador.map((s) => [`${s.partido_id}:${s.jugador_id}`, s]));
   const se = new Map(datos.statsEquipo.map((s) => [`${s.partido_id}:${s.equipo_id}`, s]));
+  const conStatsEquipo = new Set(datos.statsEquipo.map((s) => s.partido_id));
   const t = ahora.toISOString();
   let resueltas = 0;
 
@@ -60,8 +64,9 @@ export function resolverLineasLocales(
       nuevo = "anulada";
     } else if (l.tipo_objetivo === "jugador") {
       const fila = l.jugador_id === null ? undefined : sj.get(`${p.id}:${l.jugador_id}`);
-      if (!fila || (fila.minutos ?? 0) === 0) nuevo = "anulada";
-      else v = valorMercadoJugador(fila, l.mercado);
+      if (fila && (fila.minutos ?? 0) > 0) v = valorMercadoJugador(fila, l.mercado);
+      else if (fila || conStatsEquipo.has(p.id)) nuevo = "anulada";
+      else return l; // sin ninguna fila del partido: datos incompletos, se reintentará
     } else if (l.tipo_objetivo === "equipo") {
       const fila = l.equipo_id === null ? undefined : se.get(`${p.id}:${l.equipo_id}`);
       if (fila) v = valorMercadoEquipo(fila, l.mercado);

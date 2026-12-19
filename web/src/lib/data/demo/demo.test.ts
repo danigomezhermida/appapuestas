@@ -43,14 +43,17 @@ describe("DemoDataSource", () => {
     expect(ds.isDemo).toBe(true);
   });
 
-  it("partidos hoy, mañana y durante los próximos 7 días", async () => {
+  it("partidos hoy, mañana y durante los próximos 7 días (todas las ligas juegan cada semana)", async () => {
+    const ligasSemana = new Set<number>();
     for (let d = 0; d < 7; d++) {
       const r = rangoDiaMadrid(sumarDias("2026-12-19", d));
       const ps = await ds.getPartidos(r);
       expect(ps.length).toBeGreaterThan(0);
+      for (const p of ps) ligasSemana.add(p.liga_id);
     }
+    expect(ligasSemana.size).toBe(7);
     const hoy = await ds.getPartidos(rangoDiaMadrid("2026-12-19"));
-    expect(new Set(hoy.map((p) => p.liga_id)).size).toBe(7);
+    expect(new Set(hoy.map((p) => p.liga_id)).size).toBeGreaterThanOrEqual(2);
     // ordenados por liga y hora
     for (let i = 1; i < hoy.length; i++) {
       expect(hoy[i].liga.orden >= hoy[i - 1].liga.orden).toBe(true);
@@ -80,12 +83,12 @@ describe("DemoDataSource", () => {
     expect(pasados.every((p) => p.estado !== "programado")).toBe(true);
   });
 
-  it("temporada actual con 15–18 jornadas jugadas por equipo", async () => {
+  it("a mediados de diciembre, 14–22 jornadas jugadas por equipo", async () => {
     for (const liga of await ds.getLigas()) {
       const equipos = await ds.getEquiposLiga(liga.id);
       const filas = await ds.getStatsEquipo(equipos[0].id, ["2026-27"]);
-      expect(filas.length).toBeGreaterThanOrEqual(15);
-      expect(filas.length).toBeLessThanOrEqual(18);
+      expect(filas.length).toBeGreaterThanOrEqual(14);
+      expect(filas.length).toBeLessThanOrEqual(22);
       const ant = await ds.getStatsEquipo(equipos[0].id, ["2025-26"]);
       expect(ant.length).toBe(2 * (equipos.length - 1));
     }
@@ -214,5 +217,100 @@ describe("DemoDataSource", () => {
     expect(equipos).toHaveLength(142);
     for (const e of equipos) for (const r of reales) expect(e.nombre).not.toContain(r);
     expect(new Set(equipos.map((e) => e.nombre)).size).toBe(142);
+  });
+
+  it("calendario absoluto: un partido no cambia de fecha ni de estado al pasar la medianoche", async () => {
+    const antes = new DemoDataSource({ ahora: () => new Date("2026-12-19T22:50:00Z") });
+    const despues = new DemoDataSource({ ahora: () => new Date("2026-12-19T23:10:00Z") }); // 00:10 en Madrid
+    const tresDias = new DemoDataSource({ ahora: () => new Date("2026-12-22T12:00:00Z") });
+    const ayer = await antes.getPartidos({ desde: "2026-12-19T00:00:00Z", hasta: "2026-12-19T21:00:00Z" });
+    const jugados = ayer.filter((p) => p.estado === "finalizado");
+    expect(jugados.length).toBeGreaterThan(0);
+    for (const p of jugados) {
+      for (const otra of [despues, tresDias]) {
+        const q = await otra.getPartido(p.id);
+        expect(q?.fecha_utc).toBe(p.fecha_utc);
+        expect(q?.estado).toBe("finalizado");
+        expect([q?.goles_local, q?.goles_visitante]).toEqual([p.goles_local, p.goles_visitante]);
+      }
+    }
+    // lo programado acaba jugándose: tres días después ya no queda nada pendiente de antes
+    const pendientes = await antes.getPartidos({ desde: "2026-12-19T22:50:00Z", hasta: "2026-12-21T00:00:00Z" });
+    expect(pendientes.length).toBeGreaterThan(0);
+    for (const p of pendientes) expect((await tresDias.getPartido(p.id))?.estado).toBe("finalizado");
+  });
+
+  it("las temporadas no se solapan (también en verano)", async () => {
+    for (const ahora of ["2027-07-10T12:00:00Z", "2027-08-20T12:00:00Z", "2026-12-19T12:00:00Z"]) {
+      const d = new DemoDataSource({ ahora: () => new Date(ahora) });
+      const act = await d.getTemporadaActual(1);
+      const ps = await d.getPartidos({ desde: "2025-01-01T00:00:00Z", hasta: "2029-01-01T00:00:00Z", ligaIds: [1, 6] });
+      const actuales = ps.filter((p) => p.temporada === act).map((p) => p.fecha_utc).sort();
+      const anteriores = ps.filter((p) => p.temporada !== act).map((p) => p.fecha_utc).sort();
+      expect(actuales[0] > anteriores.at(-1)!).toBe(true);
+      expect(actuales[0].slice(5, 7)).toBe("08");
+      expect(anteriores.at(-1)!.slice(5, 7)).toBe("05");
+    }
+  });
+
+  it("onces realistas: el portero nº 1 casi siempre juega y el previsto respeta la titularidad reciente", async () => {
+    let partidosEquipo = 0;
+    let suplentePortero = 0;
+    for (const liga of await ds.getLigas()) {
+      for (const f of await ds.getStatsJugadoresLiga(liga.id, "2026-27")) {
+        if (f.posicion !== "POR" || !f.es_titular) continue;
+        partidosEquipo++;
+        if (f.jugador_id % 100 !== 1) suplentePortero++; // el nº 1 es el primer jugador de cada plantilla
+      }
+    }
+    expect(suplentePortero / partidosEquipo).toBeLessThan(0.08);
+
+    const proximos = await ds.getPartidos({ desde: AHORA.toISOString(), hasta: "2026-12-21T00:00:00Z" });
+    let cincoDeCinco = 0;
+    let previstosSuplentes = 0;
+    for (const p of proximos) {
+      const onces = await ds.getOnces(p.id);
+      if (!onces.length || onces[0].tipo !== "previsto") continue;
+      for (const equipoId of [p.local_id, p.visitante_id]) {
+        const ult = await ds.getPartidosEquipo(equipoId, { temporada: "2026-27", hasta: AHORA.toISOString(), soloCompletos: true, limite: 5 });
+        if (ult.length < 5) continue;
+        const stats = await ds.getStatsJugadoresEquipos([equipoId], "2026-27");
+        for (const o of onces.filter((x) => x.equipo_id === equipoId)) {
+          const titularSiempre = ult.every((m) => stats.some((s) => s.partido_id === m.id && s.jugador_id === o.jugador_id && s.es_titular));
+          if (!titularSiempre) continue;
+          cincoDeCinco++;
+          if (!o.es_titular) previstosSuplentes++;
+        }
+        // prob_titular coherente con titular/suplente previsto
+        for (const o of onces.filter((x) => x.equipo_id === equipoId)) {
+          if (o.es_titular) expect(o.prob_titular).toBeGreaterThanOrEqual(0.55);
+          else expect(o.prob_titular).toBeLessThanOrEqual(0.45);
+        }
+      }
+    }
+    expect(cincoDeCinco).toBeGreaterThan(50);
+    expect(previstosSuplentes / cincoDeCinco).toBeLessThan(0.1);
+  });
+
+  it("cola de remates realista: delanteros < 5 remates/90 (p99) y casi ningún partido con ≥ 10", async () => {
+    const tasas: number[] = [];
+    for (const liga of await ds.getLigas()) {
+      for (const t of ["2025-26", "2026-27"]) {
+        const filas = await ds.getStatsJugadoresLiga(liga.id, t);
+        expect(filas.filter((f) => (f.remates ?? 0) >= 10).length).toBeLessThanOrEqual(2);
+        const porJugador = new Map<number, { min: number; rem: number }>();
+        for (const f of filas) {
+          if (f.posicion !== "DEL") continue;
+          const x = porJugador.get(f.jugador_id) ?? { min: 0, rem: 0 };
+          x.min += f.minutos;
+          x.rem += f.remates ?? 0;
+          porJugador.set(f.jugador_id, x);
+        }
+        for (const x of porJugador.values()) if (x.min >= 900) tasas.push((x.rem / x.min) * 90);
+      }
+    }
+    tasas.sort((a, b) => a - b);
+    expect(tasas.length).toBeGreaterThan(100);
+    expect(tasas[Math.floor(tasas.length * 0.99)]).toBeLessThan(5);
   });
 });

@@ -72,6 +72,11 @@ export const PARAMS_MODELO = {
   minutosMaxTemporadaAnterior: 900,
   /** Tope de minutos esperados. */
   minutosTope: 95,
+  /**
+   * Minutos mínimos de una aparición para entrar en la estimación de φ: con exposiciones
+   * muy bajas el término de Pearson (x−e)²/e explota (un remate en 1′ ⇒ φ al tope).
+   */
+  minutosMinDispersion: 30,
 } as const;
 
 export const ETIQUETA_ESTIMACION = "Estimación estadística del modelo";
@@ -336,7 +341,7 @@ export function estimarJugador(e: EntradaJugador): Estimacion<FactoresJugador> {
     conteos.push(v);
     exposiciones.push(f.minutos / 90);
   }
-  const phi = estimarDispersion(conteos, exposiciones);
+  const phi = estimarDispersion(conteos, exposiciones, P.minutosMinDispersion / 90);
   const dTit = elegirDistribucion(muTit, phi);
   const dSup = elegirDistribucion(muSup, phi);
   const pMas = clamp01(probTit * probMas(dTit, e.linea) + (1 - probTit) * probMas(dSup, e.linea));

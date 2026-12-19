@@ -11,7 +11,7 @@ import { almacenBanca } from "@/lib/storage/banca";
 import { almacenLineas } from "@/lib/storage/lineas";
 import { almacenMetaSync } from "@/lib/storage/sincronizacion";
 import { clienteAuth } from "@/lib/sync/cliente";
-import { estadoCuenta, registrarAccionSincronizar } from "@/lib/sync/estado";
+import { estadoCuenta, registrarAccionDetener, registrarAccionSincronizar } from "@/lib/sync/estado";
 import { crearRepositorioSupabase } from "@/lib/sync/repositorio-supabase";
 import { Sincronizador } from "@/lib/sync/sincronizador";
 
@@ -92,6 +92,10 @@ export function ControladorCuenta() {
         return;
       }
       registrarAccionSincronizar(() => completa(true));
+      registrarAccionDetener(() => {
+        sinc?.detener();
+        sinc = null;
+      });
       const { data } = await sb.auth.getSession();
       if (!vivo) return;
       if (data.session) iniciar(data.session.user.id, data.session.user.email ?? null, sb);
@@ -139,6 +143,7 @@ export function ControladorCuenta() {
       sinc?.detener();
       sinc = null;
       registrarAccionSincronizar(null);
+      registrarAccionDetener(null);
       for (const f of limpiezas) f();
     };
   }, []);

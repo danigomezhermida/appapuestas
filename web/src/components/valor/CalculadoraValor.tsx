@@ -27,10 +27,14 @@ import {
   formatU,
   parseCuota,
   parseDecimal,
+  parseImporte,
 } from "@/lib/format";
 import { etiquetaTemporada } from "@/lib/temporada";
 import { useBanca, useHidratado, useLineasSeguidas } from "@/lib/storage/hooks";
-import { buscarLineaPendiente, stakeHoyU, type NuevaLinea } from "@/lib/storage/lineas";
+import { buscarLineaPendiente, LIMITES_LINEA, stakeHoyU, type NuevaLinea } from "@/lib/storage/lineas";
+
+/** Tope del stake manual (igual que el editor de Seguimiento). */
+const STAKE_MAX_U = 100;
 import type { ModoSeguimiento } from "@/lib/types";
 
 export interface FactorModelo {
@@ -114,10 +118,17 @@ export function CalculadoraValor(props: PropsCalculadora) {
   let stakeU: number | null = r?.stake?.u ?? null;
   let stakeInvalido = false;
   if (stakeEdit) {
-    const n = parseDecimal(stakeEdit.texto);
+    // En euros el punto es separador de miles ('1.000' = 1000 €); en unidades, decimal.
+    const n = stakeEdit.campo === "eur" ? parseImporte(stakeEdit.texto) : parseDecimal(stakeEdit.texto);
     if (n === null || n < 0) stakeInvalido = stakeEdit.texto.trim() !== "";
     stakeU = n === null || n < 0 ? null : stakeEdit.campo === "u" ? n : unidad > 0 ? n / unidad : null;
+    if (stakeU !== null && (stakeU > STAKE_MAX_U || stakeU * unidad >= LIMITES_LINEA.stake_eur)) {
+      stakeInvalido = true;
+      stakeU = null;
+    }
   }
+  /** EV absurdo (> +100 %): casi siempre una coma decimal olvidada en la cuota. */
+  const evSospechoso = r?.ev !== null && r?.ev !== undefined && r.ev > 1;
   const stakeEur = stakeU !== null ? Math.round(stakeU * unidad * 100) / 100 : null;
 
   const modoEfectivo: ModoSeguimiento = soloPartido ? "partido" : modo === "partido" && (!partido || partido.empezado) ? "radar" : modo;
@@ -143,6 +154,7 @@ export function CalculadoraValor(props: PropsCalculadora) {
       subtitulo: modoEfectivo === "partido" && partido ? partido.titulo : "Radar fijo",
       fecha_utc: modoEfectivo === "partido" && partido ? partido.fecha_utc : null,
       liga_id: partido?.liga_id ?? null,
+      p_push: pPush > 0 ? pPush : null,
     },
   };
   const existente = hidratado ? buscarLineaPendiente(lineas, nueva) : null;
@@ -150,7 +162,7 @@ export function CalculadoraValor(props: PropsCalculadora) {
   function guardar() {
     setMensaje(null);
     if (stakeInvalido) {
-      setMensaje({ tipo: "error", texto: "Revisa el stake: debe ser un número positivo." });
+      setMensaje({ tipo: "error", texto: `Revisa el stake: debe ser un número entre 0 y ${STAKE_MAX_U}u.` });
       return;
     }
     try {
@@ -260,8 +272,12 @@ export function CalculadoraValor(props: PropsCalculadora) {
                 cuotaInvalida ? "border-rojo/60" : "border-borde-fuerte",
               )}
             />
-            <p id={`${uid}-cuota-ayuda`} className={cx("mt-1 text-xs", cuotaInvalida ? "text-rojo" : "text-texto-3")}>
-              {cuotaInvalida ? "Escribe una cuota decimal mayor que 1 (p. ej. 1,96)." : "La que ves en tu casa de apuestas. Acepta coma decimal."}
+            <p id={`${uid}-cuota-ayuda`} className={cx("mt-1 text-xs", cuotaInvalida ? "text-rojo" : evSospechoso ? "text-aviso" : "text-texto-3")}>
+              {cuotaInvalida
+                ? "Escribe una cuota decimal entre 1 y 1000 (p. ej. 1,96)."
+                : evSospechoso
+                  ? "EV por encima del +100 %: ¿has escrito bien la cuota? Usa coma decimal (1,96, no 196)."
+                  : "La que ves en tu casa de apuestas. Acepta coma decimal."}
             </p>
           </div>
 
@@ -319,7 +335,8 @@ export function CalculadoraValor(props: PropsCalculadora) {
                     value={stakeEdit?.campo === "u" ? stakeEdit.texto : stakeU !== null ? formatNumeroCompacto(stakeU, 2) : ""}
                     onChange={(e) => setStakeEdit({ campo: "u", texto: e.target.value })}
                     aria-invalid={stakeInvalido && stakeEdit?.campo === "u"}
-                    className="num h-10 lg:h-9 w-full rounded-lg border border-borde-fuerte bg-superficie-2 px-2.5 text-sm text-texto"
+                    aria-describedby={`${uid}-stake-ayuda`}
+                    className="num h-10 lg:h-9 w-full rounded-lg border border-borde-fuerte bg-superficie-2 px-2.5 text-base lg:text-sm text-texto"
                   />
                 </div>
                 <div>
@@ -333,12 +350,22 @@ export function CalculadoraValor(props: PropsCalculadora) {
                     value={stakeEdit?.campo === "eur" ? stakeEdit.texto : stakeEur !== null ? formatNumero(stakeEur, 2) : ""}
                     onChange={(e) => setStakeEdit({ campo: "eur", texto: e.target.value })}
                     aria-invalid={stakeInvalido && stakeEdit?.campo === "eur"}
-                    className="num h-10 lg:h-9 w-full rounded-lg border border-borde-fuerte bg-superficie-2 px-2.5 text-sm text-texto"
+                    aria-describedby={`${uid}-stake-ayuda`}
+                    className="num h-10 lg:h-9 w-full rounded-lg border border-borde-fuerte bg-superficie-2 px-2.5 text-base lg:text-sm text-texto"
                   />
                 </div>
               </div>
+              <p id={`${uid}-stake-ayuda`} className={cx("mt-1 text-[11px]", stakeInvalido ? "text-rojo" : "text-texto-3")}>
+                {stakeInvalido
+                  ? `Stake entre 0 y ${STAKE_MAX_U}u (euros con coma decimal; el punto separa miles: 1.000 = mil €).`
+                  : null}
+              </p>
               {stakeEdit ? (
-                <button type="button" onClick={() => setStakeEdit(null)} className="mt-2 text-xs font-medium text-texto-2 hover:text-acento">
+                <button
+                  type="button"
+                  onClick={() => setStakeEdit(null)}
+                  className="-my-1 inline-flex min-h-10 items-center text-xs font-medium text-texto-2 hover:text-acento lg:my-0 lg:min-h-0"
+                >
                   Volver al recomendado
                 </button>
               ) : null}
@@ -396,7 +423,7 @@ export function CalculadoraValor(props: PropsCalculadora) {
               value={nota}
               onChange={(e) => setNota(e.target.value)}
               placeholder="p. ej. rotaciones, clima…"
-              className="h-10 lg:h-9 w-full rounded-lg border border-borde bg-superficie-2 px-2.5 text-sm text-texto placeholder:text-texto-3"
+              className="h-10 lg:h-9 w-full rounded-lg border border-borde bg-superficie-2 px-2.5 text-base lg:text-sm text-texto placeholder:text-texto-3"
             />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {existente ? (

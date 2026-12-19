@@ -10,7 +10,7 @@ import type {
   VEquipoTemporada,
   VLigaMedias,
 } from "../types";
-import type { MediasArbitrajeLiga } from "./fuente";
+import type { MediasArbitrajeLiga, PartidoArbitro } from "./fuente";
 
 function redondear(n: number | null, dec: number): number | null {
   if (n === null) return null;
@@ -186,5 +186,28 @@ export function calcularMediasArbitrajeLiga(
     rojas_pp: v.rojas_pp,
     tarjetas_pp: v.tarjetas_pp,
     penaltis_pp: v.penaltis_pp,
+  };
+}
+
+/**
+ * v_arbitro_temporada a partir de la lista de partidos pitados (ya filtrada por temporada
+ * y, si procede, por fecha): para la «foto» pre-partido del árbitro sin datos posteriores.
+ */
+export function arbitroTemporadaDesdePartidos(
+  lista: readonly Pick<PartidoArbitro, "faltas" | "amarillas" | "rojas" | "penaltis">[],
+  arbitro_id: number,
+  temporada: string,
+): VArbitroTemporada | null {
+  if (!lista.length) return null;
+  return {
+    arbitro_id,
+    temporada,
+    partidos: lista.length,
+    faltas_pp: redondear(avg(lista.map((f) => f.faltas)), 2),
+    amarillas_pp: redondear(avg(lista.map((f) => f.amarillas)), 2),
+    rojas_pp: redondear(avg(lista.map((f) => f.rojas)), 3),
+    tarjetas_pp: redondear(avg(lista.map((f) => f.amarillas + f.rojas)), 2),
+    penaltis: lista.reduce((a, f) => a + f.penaltis, 0),
+    penaltis_pp: redondear(avg(lista.map((f) => f.penaltis)), 3),
   };
 }

@@ -6,10 +6,16 @@ import math
 import re
 import unicodedata
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 _RE_TEMPORADA = re.compile(r"^(\d{4})-(\d{2})$")
 _RE_TEMPORADA_LARGA = re.compile(r"^\s*(\d{4})\s*[/\-]\s*(\d{4}|\d{2})\s*$")
 _RE_NUMERO = re.compile(r"-?\d+(?:[.,]\d+)?")
+
+# Calendario de referencia de la regla de temporada por fecha (CONTRACTS §2). El mismo que
+# usa la web (web/src/lib/temporada.ts → fechaMadrid), para que ambas capas den la misma
+# temporada también en el filo del 30 de junio/1 de julio.
+ZONA_CALENDARIO = ZoneInfo("Europe/Madrid")
 
 
 def normalizar_temporada(valor: str) -> str:
@@ -45,10 +51,16 @@ def es_temporada_valida(temporada: str) -> bool:
 
 
 def temporada_por_fecha(fecha: datetime | None = None) -> str:
-    """Regla de docs/CONTRACTS.md §2: mes ≥ 7 → ``Y-(Y+1)``; si no ``(Y-1)-Y``."""
+    """Regla de docs/CONTRACTS.md §2: mes ≥ 7 → ``Y-(Y+1)``; si no ``(Y-1)-Y``.
+
+    El año y el mes son los de la fecha CIVIL en Europe/Madrid (como la web). Un
+    ``datetime`` sin zona horaria se interpreta como UTC.
+    """
     fecha = fecha or datetime.now(UTC)
-    y = fecha.year
-    inicio = y if fecha.month >= 7 else y - 1
+    if fecha.tzinfo is None:
+        fecha = fecha.replace(tzinfo=UTC)
+    civil = fecha.astimezone(ZONA_CALENDARIO)
+    inicio = civil.year if civil.month >= 7 else civil.year - 1
     return f"{inicio}-{(inicio + 1) % 100:02d}"
 
 

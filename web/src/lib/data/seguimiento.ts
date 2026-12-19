@@ -19,10 +19,13 @@ import {
 import { esMercadoValido, valorMercadoJugador } from "../mercados";
 import { estadoOnceJugador, type EstadoOnceLinea, type FilaOnceMin } from "../seguimiento";
 import type { Lado, ModoSeguimiento, StatsEquipoPartido, TipoObjetivo } from "../types";
+import { mapConLimite } from "../servidor/limites";
 import { tiposCompeticion } from "./competicion";
 import type { DataSource, JugadorDetalle, PartidoDetalle } from "./fuente";
 
 export const MAX_LINEAS_CONTEXTO = 200;
+/** Líneas que se resuelven a la vez contra la BD. */
+export const CONCURRENCIA_CONTEXTO = 6;
 
 export interface ObjetivoLinea {
   client_id: string;
@@ -244,7 +247,9 @@ export async function cargarContextoLineas(ds: DataSource, objetivos: readonly O
   }
 
   const lineas: Record<string, ContextoLineaVivo> = {};
-  const res = await Promise.all(objetivos.map((o) => uno(o).catch(() => null)));
+  // Concurrencia limitada: cada línea dispara varias consultas (jugador, partido, onces, stats)
+  // y la ruta es pública; sin límite, 200 líneas distintas abrirían ~1000 peticiones a la vez.
+  const res = await mapConLimite(objetivos, CONCURRENCIA_CONTEXTO, (o) => uno(o).catch(() => null));
   objetivos.forEach((o, i) => {
     const r = res[i];
     if (r) lineas[o.client_id] = r;

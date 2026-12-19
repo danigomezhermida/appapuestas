@@ -28,3 +28,22 @@ describe("cargarJornada (demo)", () => {
     expect(esDiaDePartido({ hoy: "2026-12-19", fecha: "2026-12-19", partidos: [] })).toBe(false);
   });
 });
+
+describe("cargarJornada: día pasado", () => {
+  it("las vistas se calculan con los partidos ANTERIORES a ese día", async () => {
+    const ds = new DemoDataSource({ ahora: () => new Date("2026-12-19T11:00:00Z") });
+    const pasado = await cargarJornada(ds, "2026-11-01", "2026-12-19");
+    expect(pasado.vistasAFecha).toBe(true);
+    expect(pasado.partidos.length).toBeGreaterThan(0);
+    const p = pasado.partidos[0];
+    const v = pasado.vistas[claveVista(p.liga_id, p.temporada)];
+    const total = (xs: { equipo_id: number; condicion: string; partidos: number }[]) =>
+      xs.find((x) => x.equipo_id === p.local_id && x.condicion === "total")?.partidos ?? 0;
+    // partidos del local jugados antes del 1/11 (ni ese día ni los posteriores)
+    const previos = (await ds.getStatsEquipo(p.local_id, [p.temporada])).filter((f) => f.fecha_utc < "2026-10-31T23:00:00Z");
+    expect(total(v)).toBe(previos.length);
+    expect(total(await ds.getEquipoTemporada(p.local_id, p.temporada))).toBeGreaterThan(total(v));
+    const futuro = await cargarJornada(ds, "2026-12-21", "2026-12-19");
+    expect(futuro.vistasAFecha).toBe(false);
+  });
+});

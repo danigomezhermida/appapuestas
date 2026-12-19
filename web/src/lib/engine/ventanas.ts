@@ -371,7 +371,12 @@ export interface RachaVsRealidad {
   temporada: HitRate;
   /** U5 supera a la temporada en ≥ 25 pt. */
   rachaInflada: boolean;
-  /** Menos de 4 aciertos en los últimos 7 (con 7 partidos disponibles). */
+  /**
+   * Aciertos en los últimos 7 partidos CON DATO (se saltan los partidos sin stat; un push
+   * en línea entera cuenta como no acierto). null si no hay 7 partidos con dato.
+   */
+  aciertosUltimos7: number | null;
+  /** Menos de 4 aciertos en los últimos 7 partidos con dato (PLAN §5.2 '< 4/7'). */
   rachaFloja: boolean;
   /** Diferencia (fracción) U5 − temporada. */
   diferenciaU5: number | null;
@@ -393,13 +398,19 @@ export function rachaVsRealidad(
   const u10 = hitRate(valoresTemporada.slice(0, 10), linea, lado);
   const temporada = hitRate(valoresTemporada, linea, lado);
   const diferenciaU5 = u5.tasa !== null && temporada.tasa !== null ? u5.tasa - temporada.tasa : null;
+  // '< 4/7' sobre los 7 partidos más recientes con dato: un nulo no debe apagar la alerta,
+  // y un push no es un acierto (en 7 partidos con 3 push y 2 aciertos el récord es 2/7).
+  const conDato = valoresTemporada.filter((v): v is number => v !== null && Number.isFinite(v)).slice(0, 7);
+  const aciertosUltimos7 =
+    conDato.length >= 7 ? conDato.filter((v) => esAcierto(v, linea, lado) === true).length : null;
   return {
     u5,
     u7,
     u10,
     temporada,
     rachaInflada: diferenciaU5 !== null && diferenciaU5 >= UMBRAL_RACHA_PT - 1e-9,
-    rachaFloja: u7.total >= 7 && u7.aciertos < 4,
+    aciertosUltimos7,
+    rachaFloja: aciertosUltimos7 !== null && aciertosUltimos7 < 4,
     diferenciaU5,
   };
 }

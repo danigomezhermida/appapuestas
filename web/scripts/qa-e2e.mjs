@@ -47,7 +47,11 @@ const RUTAS = [
   ["/seguimiento", 200, "Mis líneas seguidas"],
   ["/seguimiento/banca", 200, "Mi Banca y Reglas"],
   ["/offline", 200, "Sin conexión"],
+  ["/privacidad", 200, "Privacidad y aviso legal"],
   ["/jugador/999999", 404, "Jugador no encontrado"],
+  ["/equipo/999999", 404, "Equipo no encontrado"],
+  ["/arbitro/999999", 404, "Árbitro no encontrado"],
+  ["/partido/999999999", 404, "Partido no encontrado"],
   ["/partido/abc", 404, "Partido no encontrado"],
   ["/cuenta", 404, "Página no encontrada"], // oculta en modo demo
   ["/no-existe", 404, "Página no encontrada"],

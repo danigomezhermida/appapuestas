@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { EsqueletoTendencias } from "@/components/ui/esqueletos";
 import { FiltrosTendencias } from "@/components/tendencias/FiltrosTendencias";
@@ -7,6 +8,8 @@ import { TarjetaTendencia } from "@/components/tendencias/TarjetaTendencia";
 import { LeyendaTira } from "@/components/tendencias/TiraPartidos";
 import { CabeceraPagina, Tarjeta } from "@/components/ui/basicos";
 import { tendenciasCacheadas } from "@/lib/data/cache";
+import { sinPartidosEmpezados } from "@/lib/data/tendencias";
+import { fechaMadrid } from "@/lib/fechas";
 import { ALCANCES } from "@/lib/engine/ventanas";
 import { metaPagina } from "@/lib/sitio";
 import { formatFechaHora, formatLinea, formatPct } from "@/lib/format";
@@ -52,7 +55,10 @@ function url(f: Filtros): string {
 
 async function Tendencias({ searchParams }: { searchParams: PageProps<"/tendencias">["searchParams"] }) {
   const f = parsearFiltrosTendencias(await searchParams);
-  const r = await tendenciasCacheadas(f);
+  await connection();
+  // El día civil entra en la clave de caché y los partidos ya empezados se filtran con la hora real.
+  const ahora = new Date();
+  const r = sinPartidosEmpezados(await tendenciasCacheadas(f, fechaMadrid(ahora)), ahora);
   const ligaPorId = new Map(r.ligas.map((l) => [l.id, l]));
   const nombre = (id: number) => r.equipos[id]?.nombre ?? "—";
   const opcionesPartido = r.partidos.map((p) => ({

@@ -4,6 +4,7 @@
  */
 import { esFechaCivil, fechaMadrid, rangoDiaMadrid } from "../fechas";
 import type { VEquipoTemporada } from "../types";
+import { calcularEquipoTemporada } from "./agregados";
 import type { DataSource, PartidoDetalle } from "./fuente";
 
 export interface DatosJornada {
@@ -14,27 +15,47 @@ export interface DatosJornada {
   /** Día pedido (o hoy si no es válido). */
   fecha: string;
   partidos: PartidoDetalle[];
-  /** `${liga_id}|${temporada}` → filas de v_equipo_temporada. */
+  /**
+   * `${liga_id}|${temporada}` → filas de v_equipo_temporada. Para hoy o un día pasado, sólo con
+   * partidos anteriores al inicio de ese día (sin sus resultados ni los posteriores).
+   */
   vistas: Record<string, VEquipoTemporada[]>;
+  /** true si las vistas están cortadas al inicio del día pedido. */
+  vistasAFecha: boolean;
 }
 
 export function claveVista(ligaId: number, temporada: string): string {
   return `${ligaId}|${temporada}`;
 }
 
-export async function cargarJornada(ds: DataSource, fecha: string | null): Promise<DatosJornada> {
+/**
+ * @param hoyCivil día civil de Madrid de «hoy» resuelto FUERA de la caché (forma parte de la
+ *   clave): así la entrada cambia a medianoche y nunca se sirve el día anterior como «Hoy».
+ */
+export async function cargarJornada(ds: DataSource, fecha: string | null, hoyCivil?: string): Promise<DatosJornada> {
   const ahora = ds.ahora();
-  const hoy = fechaMadrid(ahora);
+  const hoy = esFechaCivil(hoyCivil) ? hoyCivil : fechaMadrid(ahora);
   const pedida = esFechaCivil(fecha) ? fecha : hoy;
-  const partidos = await ds.getPartidos(rangoDiaMadrid(pedida));
+  const rango = rangoDiaMadrid(pedida);
+  const partidos = await ds.getPartidos(rango);
+  // Hoy o un día pasado: las métricas del cruce, sólo con lo jugado ANTES de ese día.
+  const aFecha = pedida <= hoy;
   const vistas: Record<string, VEquipoTemporada[]> = {};
   await Promise.all(
     [...new Set(partidos.map((p) => claveVista(p.liga_id, p.temporada)))].map(async (k) => {
-      const [ligaId, temporada] = k.split("|");
-      vistas[k] = await ds.getEquiposTemporadaLiga(Number(ligaId), temporada).catch(() => []);
+      const [ligaTxt, temporada] = k.split("|");
+      const ligaId = Number(ligaTxt);
+      vistas[k] = await (aFecha
+        ? ds
+            .getStatsEquiposLiga(ligaId, temporada, rango.desde)
+            .then((filas) =>
+              calcularEquipoTemporada(filas.filter((f) => f.fecha_utc < rango.desde && f.liga_id === ligaId && f.temporada === temporada)),
+            )
+        : ds.getEquiposTemporadaLiga(ligaId, temporada)
+      ).catch(() => []);
     }),
   );
-  return { ahora: ahora.toISOString(), hoy, fecha: pedida, partidos, vistas };
+  return { ahora: ahora.toISOString(), hoy, fecha: pedida, partidos, vistas, vistasAFecha: aFecha };
 }
 
 /**

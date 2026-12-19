@@ -15,6 +15,11 @@ export interface ContextoLinea {
   subtitulo?: string | null;
   fecha_utc?: string | null;
   liga_id?: number | null;
+  /**
+   * P(push) del modelo al seguir la línea (líneas enteras: empate ⇒ se devuelve el stake).
+   * La tabla no tiene esta columna; se guarda aquí para recalcular el EV al editar la cuota.
+   */
+  p_push?: number | null;
 }
 
 export type LineaSeguida = Omit<SeguimientoLinea, "id" | "user_id" | "client_id"> & {
@@ -51,6 +56,14 @@ function r(n: number | null | undefined, dec: number): number | null {
   return Math.round(n * f) / f;
 }
 
+/**
+ * Límites (exclusivos) de las columnas numeric de `seguimiento_lineas`: cuota_manual
+ * numeric(6,2), stake_u numeric(5,2), stake_eur numeric(8,2), ev_calculado numeric(6,4).
+ * Un valor fuera haría fallar el upsert ('numeric field overflow') y la línea se quedaría
+ * sólo en local, reintentándose en cada sincronización.
+ */
+export const LIMITES_LINEA = { cuota: 10_000, stake_u: 1_000, stake_eur: 1_000_000, ev: 100 } as const;
+
 /** Valida igual que los CHECK de la tabla. Devuelve mensajes de error (vacío = válida). */
 export function validarLinea(l: NuevaLinea): string[] {
   const e: string[] = [];
@@ -65,8 +78,15 @@ export function validarLinea(l: NuevaLinea): string[] {
   if (l.modo === "partido" && !l.partido_id) e.push("El modo partido necesita un partido.");
   if (l.p_modelo !== undefined && l.p_modelo !== null && (l.p_modelo < 0 || l.p_modelo > 1))
     e.push("Probabilidad fuera de rango.");
-  if (l.cuota_manual !== undefined && l.cuota_manual !== null && l.cuota_manual <= 1) e.push("Cuota no válida.");
-  if (l.stake_u !== undefined && l.stake_u !== null && l.stake_u < 0) e.push("Stake no válido.");
+  // Se comparan los valores ya redondeados como se guardan (crearLinea / numeric(p,s)).
+  const cuota = r(l.cuota_manual, 2);
+  const stakeU = r(l.stake_u, 2);
+  const stakeEur = r(l.stake_eur, 2);
+  const ev = r(l.ev_calculado, 4);
+  if (cuota !== null && !(cuota > 1 && cuota < LIMITES_LINEA.cuota)) e.push("Cuota no válida.");
+  if (stakeU !== null && !(stakeU >= 0 && stakeU < LIMITES_LINEA.stake_u)) e.push("Stake no válido.");
+  if (stakeEur !== null && !(stakeEur >= 0 && stakeEur < LIMITES_LINEA.stake_eur)) e.push("Stake en euros fuera de rango.");
+  if (ev !== null && !(Math.abs(ev) < LIMITES_LINEA.ev)) e.push("EV fuera de rango: revisa la cuota (¿falta la coma decimal?).");
   return e;
 }
 
@@ -147,6 +167,29 @@ export function normalizarLineas(raw: unknown): LineaSeguida[] {
     }
   }
   return res;
+}
+
+/**
+ * P(push) de una línea guardada, para recalcular EV/stake al editarla igual que la
+ * calculadora original (EV = p·cuota + q − 1):
+ *  - línea x,5 ⇒ 0;
+ *  - `contexto.p_push` si se guardó con la línea;
+ *  - si no (p. ej. línea creada en otro dispositivo), se despeja de los valores guardados:
+ *    q = EV + 1 − p·cuota (acotado a [0, 1 − p]).
+ */
+export function pushLineaGuardada(
+  l: Pick<LineaSeguida, "linea" | "p_modelo" | "cuota_manual" | "ev_calculado" | "contexto">,
+): number {
+  if (!Number.isInteger(l.linea) || l.p_modelo === null) return 0;
+  const tope = Math.max(0, 1 - l.p_modelo);
+  const guardado = l.contexto?.p_push;
+  if (typeof guardado === "number" && Number.isFinite(guardado)) return Math.min(tope, Math.max(0, guardado));
+  if (l.cuota_manual !== null && l.ev_calculado !== null) {
+    const q = l.ev_calculado + 1 - l.p_modelo * l.cuota_manual;
+    // Redondeos de p (4 dec.), cuota (2) y EV (4): por debajo de ~1e-3 es ruido.
+    return q > 1e-3 ? Math.min(tope, q) : 0;
+  }
+  return 0;
 }
 
 /** Unidades apostadas "hoy" (día civil de Madrid según `creado_en`), para el tope diario. */

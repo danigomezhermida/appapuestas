@@ -34,13 +34,18 @@ export interface OpcionesMeta {
   ruta: string;
   /** No indexar (páginas personales o de error). */
   noIndex?: boolean;
+  /**
+   * Título absoluto «titulo · App». Necesario en `app/page.tsx`: la plantilla `%s · App` del
+   * layout raíz no se aplica a una página del mismo segmento.
+   */
+  absoluto?: boolean;
 }
 
 /** Metadatos de página con OpenGraph y Twitter coherentes (el título usa la plantilla del layout). */
-export function metaPagina({ titulo, descripcion = DESCRIPCION_APP, ruta, noIndex = false }: OpcionesMeta): Metadata {
+export function metaPagina({ titulo, descripcion = DESCRIPCION_APP, ruta, noIndex = false, absoluto = false }: OpcionesMeta): Metadata {
   const tituloCompleto = `${titulo} · ${NOMBRE_APP}`;
   return {
-    title: titulo,
+    title: absoluto ? { absolute: tituloCompleto } : titulo,
     description: descripcion,
     alternates: { canonical: ruta },
     openGraph: {

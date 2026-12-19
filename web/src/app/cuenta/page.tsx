@@ -5,12 +5,15 @@ import { CabeceraPagina } from "@/components/ui/basicos";
 import { isDemo } from "@/lib/data";
 import { metaPagina } from "@/lib/sitio";
 
-export const metadata: Metadata = metaPagina({
-  titulo: "Cuenta",
-  descripcion: "Cuenta opcional para sincronizar tus líneas seguidas y tu banca entre dispositivos.",
-  ruta: "/cuenta",
-  noIndex: true,
-});
+// En modo demo la página responde 404: el título debe coincidir con la vista de «no encontrado».
+export const metadata: Metadata = isDemo
+  ? { title: "No encontrado", robots: { index: false } }
+  : metaPagina({
+      titulo: "Cuenta",
+      descripcion: "Cuenta opcional para sincronizar tus líneas seguidas y tu banca entre dispositivos.",
+      ruta: "/cuenta",
+      noIndex: true,
+    });
 
 /** Cuenta opcional (Supabase Auth). Oculta en modo demostración. */
 export default function CuentaPage() {

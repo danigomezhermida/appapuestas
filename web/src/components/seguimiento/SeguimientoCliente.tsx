@@ -10,7 +10,7 @@
  *  · Filtros, edición (cuota → EV, stake, nota), borrado con confirmación y CSV.
  */
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LeyendaTira, TiraPartidos } from "@/components/tendencias/TiraPartidos";
 import { IconoBanca } from "@/components/ui/Iconos";
 import { Pestanas } from "@/components/ui/Pestanas";
@@ -55,7 +55,14 @@ import {
   type FiltrosSeguimiento,
 } from "@/lib/seguimiento";
 import { useBanca, useHidratado, useLineasSeguidas } from "@/lib/storage/hooks";
-import { almacenLineas, stakeHoyU, type ContextoLinea, type LineaSeguida } from "@/lib/storage/lineas";
+import {
+  almacenLineas,
+  pushLineaGuardada,
+  stakeHoyU,
+  validarLinea,
+  type ContextoLinea,
+  type LineaSeguida,
+} from "@/lib/storage/lineas";
 
 // ---------- Contexto en vivo (API) ---------------------------------------------------------
 
@@ -402,7 +409,7 @@ function Filtros({
           value={filtros.texto}
           onChange={(e) => onCambio({ ...filtros, texto: e.target.value })}
           placeholder="Jugador, equipo, mercado o nota"
-          className="h-10 lg:h-8 w-full rounded-lg border border-borde bg-superficie px-2.5 text-sm text-texto placeholder:text-texto-3 hover:border-borde-fuerte"
+          className="h-10 lg:h-8 w-full rounded-lg border border-borde bg-superficie px-2.5 text-base lg:text-sm text-texto placeholder:text-texto-3 hover:border-borde-fuerte"
         />
       </div>
       <button
@@ -429,26 +436,62 @@ interface PropsLista {
   onEliminar: (id: string) => void;
 }
 
-function ListaLineas({ lineas, total, modo, ...resto }: PropsLista) {
+function ListaLineas({ lineas, total, modo, onEliminar, ...resto }: PropsLista) {
+  const contenedor = useRef<HTMLDivElement>(null);
+  const [anuncio, setAnuncio] = useState("");
+  // Tras borrar, el foco pasa a la tarjeta siguiente (o anterior, o a la lista) y se anuncia.
+  // (ref, no estado: se aplica tras el render que ya no tiene la tarjeta borrada).
+  const enfocar = useRef<{ id: string | null } | null>(null);
+  useEffect(() => {
+    const pendiente = enfocar.current;
+    if (!pendiente) return;
+    enfocar.current = null;
+    const destino = pendiente.id ? document.getElementById(idAccionesLinea(pendiente.id)) : null;
+    (destino ?? contenedor.current)?.focus();
+  });
+
+  function eliminar(id: string) {
+    const i = lineas.findIndex((x) => x.client_id === id);
+    const vecina = lineas[i + 1] ?? lineas[i - 1] ?? null;
+    onEliminar(id);
+    setAnuncio("Línea eliminada.");
+    enfocar.current = { id: vecina?.client_id ?? null };
+  }
+
+  let cuerpo: React.ReactNode;
   if (total === 0)
-    return (
+    cuerpo = (
       <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-texto-3">
         {modo === "partido"
           ? "No tienes líneas para partidos concretos. Usa «Partido próximo» en la calculadora."
           : "Tu radar está vacío. Usa «Radar fijo» en la calculadora para vigilar una línea jornada a jornada."}
       </p>
     );
-  if (lineas.length === 0) return <p className="px-1 py-6 text-center text-sm text-texto-3">Ninguna línea coincide con los filtros.</p>;
+  else if (lineas.length === 0) cuerpo = <p className="px-1 py-6 text-center text-sm text-texto-3">Ninguna línea coincide con los filtros.</p>;
+  else
+    cuerpo = (
+      <>
+        {modo === "radar" ? <LeyendaTira /> : null}
+        <ul className="space-y-3">
+          {lineas.map((l) => (
+            <TarjetaLinea key={l.client_id} l={l} modo={modo} onEliminar={eliminar} {...resto} />
+          ))}
+        </ul>
+      </>
+    );
   return (
-    <div className="space-y-3">
-      {modo === "radar" ? <LeyendaTira /> : null}
-      <ul className="space-y-3">
-        {lineas.map((l) => (
-          <TarjetaLinea key={l.client_id} l={l} modo={modo} {...resto} />
-        ))}
-      </ul>
+    <div ref={contenedor} tabIndex={-1} role="group" aria-label="Líneas seguidas" className="space-y-3 outline-none">
+      <p role="status" className="sr-only">
+        {anuncio}
+      </p>
+      {cuerpo}
     </div>
   );
+}
+
+/** id del primer botón de acciones de una tarjeta (destino del foco tras borrar otra). */
+function idAccionesLinea(clientId: string): string {
+  return `acciones-${clientId}`;
 }
 
 function enlaceObjetivo(l: LineaSeguida): string | null {
@@ -538,6 +581,7 @@ function TarjetaLinea({
             <>
               <button
                 type="button"
+                id={idAccionesLinea(l.client_id)}
                 aria-expanded={editando}
                 onClick={() => setEditando((v) => !v)}
                 className="h-10 lg:h-8 rounded-lg border border-borde px-2.5 text-xs font-medium text-texto-2 hover:border-borde-fuerte hover:text-texto"
@@ -717,32 +761,57 @@ function EditorLinea({
 }) {
   const [cuotaTxt, setCuotaTxt] = useState(l.cuota_manual ? formatCuota(l.cuota_manual) : "");
   const [stakeTxt, setStakeTxt] = useState(l.stake_u !== null ? formatNumeroCompacto(l.stake_u, 2) : "");
+  // Mientras el usuario no toque el stake, sigue al recomendado al cambiar la cuota.
+  const [stakeTocado, setStakeTocado] = useState(false);
   const [nota, setNota] = useState(l.nota ?? "");
+  const [error, setError] = useState<string | null>(null);
   const unidad = valorUnidadEur(banca);
+  // Push de líneas enteras (se devuelve el stake): EV = p·cuota + q − 1, como la calculadora.
+  const pPush = pushLineaGuardada(l);
+  // Stake recomendado con la banca actual (sin contar esta línea en el consumo de hoy).
+  const otras = todas.filter((x) => x.client_id !== l.client_id);
+  const valorCon = (c: number | null) =>
+    c !== null && l.p_modelo !== null
+      ? calcularValor({ p: l.p_modelo, pPush, cuota: c, mercado: l.mercado, config: banca, stakeHoyU: stakeHoyU(otras) })
+      : null;
 
   const cuota = cuotaTxt.trim() ? parseCuota(cuotaTxt) : null;
   const cuotaInvalida = cuotaTxt.trim() !== "" && cuota === null;
   const stake = stakeTxt.trim() ? parseDecimal(stakeTxt) : null;
   const stakeInvalido = stakeTxt.trim() !== "" && (stake === null || stake < 0 || stake > 100);
-  const ev = cuota !== null && l.p_modelo !== null ? calcularEV(l.p_modelo, cuota) : null;
-  // Stake recomendado con la banca actual (sin contar esta línea en el consumo de hoy).
-  const otras = todas.filter((x) => x.client_id !== l.client_id);
-  const rec =
-    cuota !== null && l.p_modelo !== null
-      ? calcularValor({ p: l.p_modelo, cuota, mercado: l.mercado, config: banca, stakeHoyU: stakeHoyU(otras) }).stake
-      : null;
+  const ev = cuota !== null && l.p_modelo !== null ? calcularEV(l.p_modelo, cuota, pPush) : null;
+  const rec = valorCon(cuota)?.stake ?? null;
+  /** El stake escrito no cuadra con la cuota: por encima del recomendado o EV bajo tu mínimo. */
+  const stakeDesajustado =
+    cuota !== null && stake !== null && stake > 0 && rec !== null && (stake > rec.u + 1e-9 || (ev !== null && ev < banca.ev_minimo));
+
+  function cambiarCuota(texto: string) {
+    setCuotaTxt(texto);
+    setError(null);
+    if (stakeTocado) return;
+    const nueva = texto.trim() ? parseCuota(texto) : null;
+    const r = valorCon(nueva)?.stake;
+    if (nueva !== null && r) setStakeTxt(formatNumeroCompacto(r.u, 2));
+  }
 
   function guardar(e: React.FormEvent) {
     e.preventDefault();
     if (cuotaInvalida || stakeInvalido) return;
     const u = cuota !== null ? stake : null;
-    onGuardar({
+    const cambios = {
       cuota_manual: cuota !== null ? Math.round(cuota * 100) / 100 : null,
       ev_calculado: ev !== null ? Math.round(ev * 10000) / 10000 : null,
       stake_u: u !== null ? Math.round(u * 100) / 100 : null,
       stake_eur: u !== null ? Math.round(u * unidad * 100) / 100 : null,
       nota: nota.trim() || null,
-    });
+    };
+    // Mismos límites que las columnas de la tabla (si no, la sincronización fallaría siempre).
+    const errores = validarLinea({ ...l, ...cambios });
+    if (errores.length) {
+      setError(errores.join(" "));
+      return;
+    }
+    onGuardar(cambios);
   }
 
   const idBase = `ed-${l.client_id}`;
@@ -757,16 +826,16 @@ function EditorLinea({
             id={`${idBase}-cuota`}
             inputMode="decimal"
             value={cuotaTxt}
-            onChange={(e) => setCuotaTxt(e.target.value)}
+            onChange={(e) => cambiarCuota(e.target.value)}
             placeholder="p. ej. 1,96"
             aria-invalid={cuotaInvalida}
             className={cx(
-              "num h-10 lg:h-9 w-full rounded-lg border bg-superficie px-2.5 text-sm text-texto",
+              "num h-10 lg:h-9 w-full rounded-lg border bg-superficie px-2.5 text-base lg:text-sm text-texto",
               cuotaInvalida ? "border-rojo" : "border-borde",
             )}
           />
           <p className="num mt-1 text-[11px] text-texto-3">
-            {cuotaInvalida ? <span className="text-rojo">Cuota no válida (mayor que 1).</span> : <>EV con esta cuota: {formatEV(ev)}</>}
+            {cuotaInvalida ? <span className="text-rojo">Cuota no válida (entre 1 y 1000).</span> : <>EV con esta cuota: {formatEV(ev)}</>}
           </p>
         </div>
         <div>
@@ -777,16 +846,21 @@ function EditorLinea({
             id={`${idBase}-stake`}
             inputMode="decimal"
             value={stakeTxt}
-            onChange={(e) => setStakeTxt(e.target.value)}
+            onChange={(e) => {
+              setStakeTxt(e.target.value);
+              setStakeTocado(true);
+              setError(null);
+            }}
             placeholder="0,5"
             aria-invalid={stakeInvalido}
+            aria-describedby={`${idBase}-stake-ayuda`}
             disabled={cuota === null}
             className={cx(
-              "num h-10 lg:h-9 w-full rounded-lg border bg-superficie px-2.5 text-sm text-texto disabled:opacity-50",
+              "num h-10 lg:h-9 w-full rounded-lg border bg-superficie px-2.5 text-base lg:text-sm text-texto disabled:opacity-50",
               stakeInvalido ? "border-rojo" : "border-borde",
             )}
           />
-          <p className="num mt-1 text-[11px] text-texto-3">
+          <p id={`${idBase}-stake-ayuda`} className="num mt-1 text-[11px] text-texto-3">
             {stakeInvalido ? (
               <span className="text-rojo">Stake entre 0 y 100u.</span>
             ) : cuota === null ? (
@@ -799,12 +873,22 @@ function EditorLinea({
                     {" · "}
                     <button
                       type="button"
-                      className="font-medium text-acento hover:underline"
-                      onClick={() => setStakeTxt(formatNumeroCompacto(rec.u, 2))}
+                      className="-my-3 inline-flex min-h-10 items-center font-medium text-acento hover:underline lg:my-0 lg:min-h-0"
+                      onClick={() => {
+                        setStakeTxt(formatNumeroCompacto(rec.u, 2));
+                        setStakeTocado(false);
+                      }}
                     >
                       Usar recomendado {formatU(rec.u)}
                     </button>
                   </>
+                ) : null}
+                {stakeDesajustado ? (
+                  <span className="mt-0.5 block text-aviso">
+                    {ev !== null && ev < banca.ev_minimo
+                      ? `Con esta cuota el EV (${formatEV(ev)}) está por debajo de tu mínimo: el recomendado es ${formatU(rec?.u ?? 0)}.`
+                      : `Stake por encima del recomendado (${formatU(rec?.u ?? 0)}) para esta cuota.`}
+                  </span>
                 ) : null}
               </>
             )}
@@ -819,7 +903,7 @@ function EditorLinea({
             value={nota}
             maxLength={280}
             onChange={(e) => setNota(e.target.value)}
-            className="h-10 lg:h-9 w-full rounded-lg border border-borde bg-superficie px-2.5 text-sm text-texto"
+            className="h-10 lg:h-9 w-full rounded-lg border border-borde bg-superficie px-2.5 text-base lg:text-sm text-texto"
           />
         </div>
       </div>
@@ -833,6 +917,11 @@ function EditorLinea({
         </button>
         <p className="text-[11px] text-texto-3">El € se recalcula con tu unidad actual.</p>
       </div>
+      {error ? (
+        <p role="alert" className="text-xs text-rojo">
+          {error}
+        </p>
+      ) : null}
     </form>
   );
 }

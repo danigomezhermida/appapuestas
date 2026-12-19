@@ -58,6 +58,12 @@ describe("resolverLineasLocales (espejo de resolver_lineas_pendientes)", () => {
     expect(cero.estado).toBe("anulada");
   });
 
+  it("jugador sin fila y SIN filas de equipo del partido (datos incompletos) ⇒ sigue pendiente", () => {
+    const r = resolverLineasLocales([linea({ jugador_id: 99 })], datos({ statsEquipo: [] }), AHORA);
+    expect(r.lineas[0].estado).toBe("pendiente");
+    expect(r.resueltas).toBe(0);
+  });
+
   it("push con línea entera", () => {
     expect(resolverLineasLocales([linea({ linea: 2 })], datos(), AHORA).lineas[0].estado).toBe("anulada");
   });

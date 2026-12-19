@@ -15,6 +15,7 @@ import {
   formatU,
   parseCuota,
   parseDecimal,
+  parseImporte,
 } from "./format";
 
 const nb = (s: string) => s.replace(/\u00a0|\u202f/g, " ");
@@ -52,6 +53,21 @@ describe("format es-ES", () => {
     expect(parseCuota("abc")).toBeNull();
     expect(parseCuota("")).toBeNull();
     expect(parseDecimal("-3,5")).toBe(-3.5);
+    // tope: '196' (coma olvidada) se acepta, pero no cuotas absurdas
+    expect(parseCuota("1000")).toBe(1000);
+    expect(parseCuota("1001")).toBeNull();
+  });
+
+  it("parseImporte lee el punto de miles es-ES", () => {
+    expect(parseImporte("1.500")).toBe(1500);
+    expect(parseImporte("12.000,50")).toBe(12000.5);
+    expect(parseImporte("1.000.000")).toBe(1_000_000);
+    expect(parseImporte("1,5")).toBe(1.5);
+    expect(parseImporte("1.5")).toBe(1.5);
+    expect(parseImporte("0.500")).toBe(0.5);
+    expect(parseImporte("10.25")).toBe(10.25);
+    expect(parseImporte("1.50.0")).toBeNull();
+    expect(parseImporte("")).toBeNull();
   });
 
   it("fechas en Europe/Madrid", () => {

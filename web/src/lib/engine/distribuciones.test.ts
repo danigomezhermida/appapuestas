@@ -115,4 +115,13 @@ describe("estimarDispersion", () => {
   it("menos de 4 observaciones ⇒ 1", () => {
     expect(estimarDispersion([0, 5, 9])).toBe(1);
   });
+  it("exposición mínima: un cameo de 1′ con un evento no dispara φ", () => {
+    const xs = [2, 2, 1, 3, 2, 2, 1, 3, 2, 2];
+    const ex = xs.map(() => 1);
+    const sinCameo = estimarDispersion(xs, ex, 30 / 90);
+    // sin filtro, e ≈ 0,02 ⇒ (1−0,02)²/0,02 ≈ 45 en χ² ⇒ φ enorme
+    expect(estimarDispersion([...xs, 1], [...ex, 1 / 90])).toBeGreaterThan(3);
+    expect(estimarDispersion([...xs, 1], [...ex, 1 / 90], 30 / 90)).toBeCloseTo(sinCameo, 12);
+    expect(sinCameo).toBeLessThan(1.15);
+  });
 });

@@ -32,6 +32,15 @@ export const estadoCuenta = {
   },
 };
 
+/** Acción "Detener la sincronización" (antes de borrar los datos de la cuenta). */
+let accionDetener: (() => void) | null = null;
+export function registrarAccionDetener(f: (() => void) | null) {
+  accionDetener = f;
+}
+export function detenerSincronizacion(): void {
+  accionDetener?.();
+}
+
 /** Acción "Sincronizar ahora" registrada por el controlador. */
 let accionSincronizar: (() => Promise<void>) | null = null;
 export function registrarAccionSincronizar(f: (() => Promise<void>) | null) {

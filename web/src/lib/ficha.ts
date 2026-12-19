@@ -232,7 +232,7 @@ export function rachaFicha(
     });
   }
   if (racha.rachaFloja) {
-    divergencias.push({ nivel: "aviso", mensaje: `Solo ${racha.u7.aciertos}/7 en los últimos 7 partidos.` });
+    divergencias.push({ nivel: "aviso", mensaje: `Solo ${racha.aciertosUltimos7}/7 en los últimos 7 partidos con dato.` });
   }
   const [u5, , temp] = tramos;
   if (u5.p90 !== null && temp.p90 !== null && temp.p90 > 0 && u5.partidos >= 3) {

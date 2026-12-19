@@ -86,6 +86,7 @@ def test_migrar_y_seed_dry_run(fotmob_falso):
         "0002_rls.sql",
         "0003_views.sql",
         "0004_resolver_lineas.sql",
+        "0005_btts_null.sql",
     ]
     assert jobs.seed(ctx)["aplicado"] is False
     assert jobs.resolver(ctx)["lineas_resueltas"] is None
