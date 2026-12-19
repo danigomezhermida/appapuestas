@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Directorio de build configurable (p. ej. varios builds en paralelo en desarrollo/QA).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Escudos y fotos del proveedor servidos desde nuestro dominio (/_next/image): el navegador
   // del visitante no se conecta al CDN ajeno (privacidad). Sólo estos hosts.
   images: {
