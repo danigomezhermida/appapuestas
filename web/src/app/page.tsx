@@ -2,20 +2,35 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { EsqueletoJornada } from "@/components/ui/esqueletos";
-import { CabeceraPagina, cx, Escudo, InsigniaOnce, Insignia, Tarjeta } from "@/components/ui/basicos";
+import { mediasArbitrosCacheadas, proximoDiaConPartidosCacheado } from "@/components/jornada/datos";
+import { EsqueletoJornada } from "@/components/jornada/EsqueletoJornada";
+import { FilaPartido } from "@/components/jornada/FilaPartido";
+import { GrupoLiga } from "@/components/jornada/GrupoLiga";
+import { ResumenDia, type AccesoTendencias, type ArbitroDelDia } from "@/components/jornada/ResumenDia";
+import { SelectorFecha } from "@/components/jornada/SelectorFecha";
+import { etiquetaDiaCorta, ladoPrevia } from "@/components/jornada/util";
+import { claseChip } from "@/components/ui/clasesChip";
+import { Boton, cx, EmptyState } from "@/components/ui";
+import { IconoFlecha, IconoJornada } from "@/components/ui/Iconos";
 import type { PartidoDetalle } from "@/lib/data";
 import { jornadaCacheada } from "@/lib/data/cache";
-import { metaPagina } from "@/lib/sitio";
 import { claveVista } from "@/lib/data/jornada";
-import { fechaMadrid, sumarDias } from "@/lib/fechas";
-import { metricasCruce, type MetricasCruce, type MetricasLado } from "@/lib/contexto";
-import { etiquetaDia, formatFechaLarga, formatHora, formatNumero } from "@/lib/format";
+import { diferenciaDias, fechaMadrid, sumarDias } from "@/lib/fechas";
+import { etiquetaDia, formatFechaLarga, formatLinea } from "@/lib/format";
+import { metaPagina } from "@/lib/sitio";
+import {
+  cambiarFiltros,
+  filtrosPorDefecto,
+  lineaDefecto,
+  serializarFiltrosTendencias,
+  type RangoDias,
+  type VistaTendencias,
+} from "@/lib/tendencias";
 
 export const metadata: Metadata = metaPagina({
   titulo: "Jornada",
   descripcion:
-    "Partidos de hoy y de los próximos días de 7 ligas, ordenados por liga y hora, con goles, xG, córners y BTTS de local en casa y visitante fuera. Estimaciones estadísticas, no garantías.",
+    "Partidos de hoy y de los próximos días de 7 ligas, ordenados por liga y hora, con goles, córners y tarjetas de local en casa y visitante fuera. Estimaciones estadísticas, no garantías.",
   ruta: "/",
   absoluto: true,
 });
@@ -28,6 +43,32 @@ export default function JornadaPage({ searchParams }: PageProps<"/">) {
   );
 }
 
+/** Rango de Tendencias que corresponde al día mostrado (null si ya pasó o queda lejos). */
+function rangoTendencias(hoy: string, dia: string): RangoDias | null {
+  const d = diferenciaDias(hoy, dia);
+  if (d === 0) return "hoy";
+  if (d === 1) return "manana";
+  if (d > 1 && d < 7) return "7d";
+  return null;
+}
+
+function accesosTendencias(rango: RangoDias): AccesoTendencias[] {
+  const accesos: { vista: VistaTendencias; mercado: string; etiqueta: string; quien: string }[] = [
+    { vista: "jugadores", mercado: "remates", etiqueta: "Remates", quien: "jugadores" },
+    { vista: "jugadores", mercado: "tarjetas", etiqueta: "Tarjetas", quien: "jugadores" },
+    { vista: "equipos", mercado: "corners", etiqueta: "Córners", quien: "equipos" },
+    { vista: "equipos", mercado: "goles", etiqueta: "Goles", quien: "equipos" },
+  ];
+  return accesos.map((a) => {
+    const f = cambiarFiltros(filtrosPorDefecto(a.vista), { dias: rango, mercado: a.mercado as never });
+    const qs = serializarFiltrosTendencias(f);
+    return {
+      etiqueta: a.etiqueta,
+      detalle: `${a.quien} · ${formatLinea(lineaDefecto(a.vista, a.mercado)).toLowerCase()}`,
+      href: qs ? `/tendencias?${qs}` : "/tendencias",
+    };
+  });
+}
 
 async function Jornada({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const sp = await searchParams;
@@ -38,6 +79,7 @@ async function Jornada({ searchParams }: { searchParams: PageProps<"/">["searchP
     fechaMadrid(new Date()),
   );
   const ahora = new Date(ahoraIso);
+  const ahoraMs = new Date().getTime();
 
   // Agrupado por liga (orden de ligas.orden) y, dentro, por hora de inicio.
   const porLiga = new Map<number, PartidoDetalle[]>();
@@ -46,178 +88,136 @@ async function Jornada({ searchParams }: { searchParams: PageProps<"/">["searchP
     if (l) l.push(p);
     else porLiga.set(p.liga_id, [p]);
   }
+
+  // Carril: hoy + 6 días; si el día pedido queda fuera, se añade en su sitio.
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(hoy, i));
+  if (!dias.includes(pedida)) {
+    if (pedida < hoy) dias.unshift(pedida);
+    else dias.push(pedida);
+  }
+
+  // Medias de los árbitros del día (amarillas/p) para la fila y el resumen.
+  const clavesArb = [...new Set(partidos.filter((p) => p.arbitro).map((p) => `${p.arbitro!.id}|${p.temporada}`))].sort();
+  const [arbitros, proximoDia] = await Promise.all([
+    clavesArb.length ? mediasArbitrosCacheadas(clavesArb) : Promise.resolve({} as Awaited<ReturnType<typeof mediasArbitrosCacheadas>>),
+    partidos.length === 0 ? proximoDiaConPartidosCacheado(pedida) : Promise.resolve(null),
+  ]);
+  const amarillasDe = (p: PartidoDetalle) => (p.arbitro ? (arbitros[`${p.arbitro.id}|${p.temporada}`]?.amarillas_pp ?? null) : null);
+
+  const vistosArb = new Set<number>();
+  const tarjeteros: ArbitroDelDia[] = [];
+  for (const p of partidos) {
+    const a = p.arbitro;
+    const m = a ? arbitros[`${a.id}|${p.temporada}`] : undefined;
+    if (!a || !m || m.amarillas_pp === null || vistosArb.has(a.id)) continue;
+    vistosArb.add(a.id);
+    tarjeteros.push({ id: a.id, nombre: a.nombre, amarillas_pp: m.amarillas_pp, partidos: m.partidos, partido: p });
+  }
+  tarjeteros.sort((a, b) => b.amarillas_pp - a.amarillas_pp);
+
+  const rango = rangoTendencias(hoy, pedida);
+  const fechaLarga = formatFechaLarga(`${pedida}T12:00:00Z`);
 
   return (
     <>
-      <CabeceraPagina
-        titulo="Jornada"
-        subtitulo={
-          <span className="first-letter:uppercase">
-            {formatFechaLarga(`${pedida}T12:00:00Z`)} · {partidos.length} {partidos.length === 1 ? "partido" : "partidos"}
-          </span>
-        }
-      />
-      <nav aria-label="Elegir día" className="-mx-4 mb-5 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
-        {dias.map((d) => (
-          <Link
-            key={d}
-            href={d === hoy ? "/" : `/?fecha=${d}`}
-            aria-current={d === pedida ? "date" : undefined}
-            className={cx(
-              "flex h-10 shrink-0 items-center rounded-lg border px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-offset-[-2px] lg:h-[34px]",
-              d === pedida
-                ? "border-acento/40 bg-acento-suave text-acento"
-                : "border-borde bg-superficie text-texto-2 hover:border-borde-fuerte hover:text-texto",
-            )}
-          >
-            <span className="first-letter:uppercase">{etiquetaDia(d, ahora)}</span>
-          </Link>
-        ))}
-        <form action="/" className="relative flex shrink-0 items-center gap-1.5">
-          <label htmlFor="fecha-jornada" className="sr-only">
-            Otra fecha
-          </label>
-          <input
-            id="fecha-jornada"
-            type="date"
-            name="fecha"
-            defaultValue={pedida}
-            className="h-10 lg:h-[34px] rounded-lg border border-borde bg-superficie px-2 text-base lg:text-sm text-texto-2 [color-scheme:dark]"
-          />
-          <button type="submit" className="h-10 min-w-10 lg:h-[34px] lg:min-w-0 rounded-lg border border-borde bg-superficie px-3 text-sm font-medium text-texto-2 hover:text-texto">
-            Ir
-          </button>
-        </form>
+      <header className="mb-4 lg:mb-5">
+        <h1 className="text-title text-t1 lg:text-display">Jornada</h1>
+        <p className="mt-1 text-body text-t2">
+          <span className="inline-block first-letter:uppercase">{fechaLarga}</span>
+          <span className="text-t3"> · </span>
+          <span data-num>{partidos.length}</span> {partidos.length === 1 ? "partido" : "partidos"}
+        </p>
+      </header>
+
+      <nav aria-label="Elegir día" className="carril mascara-carril-fin -mx-4 mb-5 flex scroll-px-4 gap-1.5 px-4 py-0.5 lg:mx-0 lg:mb-6 lg:px-0 lg:[mask-image:none]">
+        {dias.map((d) => {
+          const activo = d === pedida;
+          const rel = etiquetaDia(d, ahora);
+          const corta = rel === "Hoy" || rel === "Mañana" || rel === "Ayer" ? null : etiquetaDiaCorta(d);
+          return (
+            <Link
+              key={d}
+              href={d === hoy ? "/" : `/?fecha=${d}`}
+              aria-current={activo ? "date" : undefined}
+              aria-label={corta ? formatFechaLarga(`${d}T12:00:00Z`) : undefined}
+              className={cx(claseChip(activo), "min-w-12 focus-visible:outline-offset-[-2px]")}
+            >
+              {corta ? (
+                <>
+                  <span>{corta.semana}</span>
+                  <span data-num className={activo ? "text-pos" : "text-t1"}>
+                    {corta.dia}
+                  </span>
+                  {/* Fuera de la semana del carril: también el mes («Lun 20 jul»). */}
+                  {d < hoy || d > sumarDias(hoy, 6) ? <span>{corta.mes}</span> : null}
+                </>
+              ) : (
+                rel
+              )}
+            </Link>
+          );
+        })}
+        <SelectorFecha valor={pedida} hoy={hoy} activo={false} />
       </nav>
 
       {partidos.length === 0 ? (
-        <Tarjeta className="p-8 text-center">
-          <p className="font-medium text-texto">No hay partidos de las 7 ligas este día.</p>
-          <p className="mt-1 text-sm text-texto-2">Prueba con otra fecha del selector.</p>
-        </Tarjeta>
+        <EmptyState
+          icono={<IconoJornada />}
+          titulo="No hay partidos de estas ligas este día"
+          descripcion={
+            proximoDia
+              ? `El próximo día con partidos es ${etiquetaDia(proximoDia, ahora).toLowerCase() === "mañana" ? "mañana" : formatFechaLarga(`${proximoDia}T12:00:00Z`)}.`
+              : "No hay partidos programados en las próximas semanas."
+          }
+          accion={
+            proximoDia ? (
+              <Boton variante="primario" href={proximoDia === hoy ? "/" : `/?fecha=${proximoDia}`} iconoFin={<IconoFlecha />}>
+                Ver próximo día con partidos
+              </Boton>
+            ) : pedida !== hoy ? (
+              <Boton variante="secundario" href="/">
+                Volver a hoy
+              </Boton>
+            ) : null
+          }
+        />
       ) : (
-        <div className="grid items-start gap-4">
-          {[...porLiga.values()].map((lista) => (
-            <Tarjeta key={lista[0].liga_id} className="overflow-hidden">
-              <h2 className="flex items-center justify-between border-b border-borde bg-superficie-2/60 px-4 py-2.5 text-sm">
-                <span className="font-semibold text-texto">{lista[0].liga.nombre}</span>
-                <span className="text-xs text-texto-3">
-                  {lista[0].liga.pais} · {lista.length} {lista.length === 1 ? "partido" : "partidos"}
-                </span>
-              </h2>
-              <CabeceraMetricas />
-              <ul className="divide-y divide-borde">
-                {lista.map((p) => (
-                  <li key={p.id}>
-                    <FilaPartido p={p} m={metricasCruce(vistas[claveVista(p.liga_id, p.temporada)] ?? [], p.local_id, p.visitante_id)} />
-                  </li>
-                ))}
-              </ul>
-            </Tarjeta>
-          ))}
-          <p className="text-[11px] text-texto-3">
-            Medias por partido de la temporada (solo liga)
-            {vistasAFecha ? ", con los partidos jugados antes de este día" : ""}. Estimaciones estadísticas, no garantías.
-          </p>
+        <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
+          <div className="space-y-3 lg:col-span-8 lg:space-y-4">
+            {[...porLiga.values()].map((lista) => {
+              const filas = vistas[claveVista(lista[0].liga_id, lista[0].temporada)];
+              return (
+                <GrupoLiga key={lista[0].liga_id} liga={lista[0].liga} n={lista.length}>
+                  {lista.map((p) => (
+                    <li key={p.id}>
+                      <FilaPartido
+                        p={p}
+                        local={ladoPrevia(filas, p.local_id, "local")}
+                        visitante={ladoPrevia(filas, p.visitante_id, "visitante")}
+                        arbitroAmarillas={amarillasDe(p)}
+                        ahora={ahoraMs}
+                      />
+                    </li>
+                  ))}
+                </GrupoLiga>
+              );
+            })}
+            <p className="pt-1 text-small text-t3">
+              Medias por partido de la temporada (solo liga): el local jugando en casa y el visitante fuera
+              {vistasAFecha ? ", con lo jugado antes de este día" : ""}. Estimaciones estadísticas, no garantías.
+            </p>
+          </div>
+          <div className="hidden lg:sticky lg:top-8 lg:col-span-4 lg:block">
+            <ResumenDia
+              fechaTexto={fechaLarga}
+              partidos={partidos}
+              porLiga={[...porLiga.values()].map((l) => ({ liga: l[0].liga, n: l.length }))}
+              arbitros={tarjeteros.slice(0, 3)}
+              accesos={rango ? accesosTendencias(rango) : null}
+            />
+          </div>
         </div>
       )}
     </>
-  );
-}
-
-function Marcador({ p }: { p: PartidoDetalle }) {
-  if (p.estado === "finalizado" && p.goles_local !== null && p.goles_visitante !== null) {
-    return (
-      <span className="num text-[15px] font-semibold text-texto">
-        {p.goles_local}–{p.goles_visitante}
-      </span>
-    );
-  }
-  if (p.estado === "en_juego") return <Insignia tono="rojo">En juego</Insignia>;
-  if (p.estado === "aplazado") return <Insignia tono="aviso">Aplazado</Insignia>;
-  if (p.estado === "cancelado") return <Insignia tono="aviso">Cancelado</Insignia>;
-  return <span className="num text-[15px] font-semibold text-texto">{formatHora(p.fecha_utc)}</span>;
-}
-
-/** Columnas de métricas (local en casa · visitante fuera, temporada actual). */
-const COLUMNAS: { clave: keyof MetricasLado; corta: string; larga: string; dec: number; pct?: boolean; movil: boolean }[] = [
-  { clave: "goles", corta: "GF", larga: "Goles a favor por partido", dec: 1, movil: true },
-  { clave: "goles_encajados", corta: "GC", larga: "Goles en contra por partido", dec: 1, movil: true },
-  { clave: "xg", corta: "xG", larga: "xG a favor por partido", dec: 2, movil: false },
-  { clave: "xga", corta: "xGA", larga: "xG en contra por partido", dec: 2, movil: false },
-  { clave: "corners", corta: "Cór.", larga: "Córners a favor por partido", dec: 1, movil: false },
-  { clave: "btts_rate", corta: "BTTS", larga: "% de partidos en que marcaron ambos", dec: 0, pct: true, movil: true },
-];
-
-const REJILLA =
-  "grid grid-cols-[3.25rem_minmax(0,1fr)_repeat(3,2.25rem)] sm:grid-cols-[3.5rem_minmax(0,1fr)_repeat(6,3rem)] items-center gap-x-1.5 sm:gap-x-2";
-
-function CabeceraMetricas() {
-  return (
-    <div className={cx(REJILLA, "border-b border-borde px-4 py-1.5 text-[11px] font-medium text-texto-3")} aria-hidden="true">
-      <span>Hora</span>
-      <span className="truncate" title="Local: medias jugando en casa · Visitante: medias jugando fuera (temporada actual)">
-        <span className="sm:hidden">Local · Visitante</span>
-        <span className="hidden sm:inline">Local en casa · Visitante fuera</span>
-      </span>
-      {COLUMNAS.map((c) => (
-        <span key={c.clave} title={c.larga} className={cx("text-right", !c.movil && "hidden sm:block")}>
-          {c.corta}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function valorMetrica(m: MetricasLado | null, c: (typeof COLUMNAS)[number]): string {
-  const v = m ? m[c.clave] : null;
-  if (v === null || v === undefined) return "—";
-  return c.pct ? `${Math.round(v * 100)}%` : formatNumero(v, c.dec);
-}
-
-function LineaEquipo({ e, m, rol }: { e: PartidoDetalle["local"]; m: MetricasLado | null; rol: string }) {
-  return (
-    <>
-      <p className="flex min-w-0 items-center gap-2 text-sm">
-        <Escudo nombre={e.nombre} id={e.id} url={e.escudo_url} size={20} />
-        <span className="truncate font-medium text-texto">{e.nombre}</span>
-      </p>
-      {COLUMNAS.map((c) => (
-        <span key={c.clave} className={cx("num text-right text-[13px] text-texto-2", !c.movil && "hidden sm:block")}>
-          <span className="sr-only">
-            {c.larga} ({rol}):{" "}
-          </span>
-          {valorMetrica(m, c)}
-        </span>
-      ))}
-    </>
-  );
-}
-
-function FilaPartido({ p, m }: { p: PartidoDetalle; m: MetricasCruce }) {
-  const pie = [
-    p.arbitro ? `Árb.: ${p.arbitro.nombre}` : "Árbitro sin designar",
-    p.jornada ? `J${p.jornada}` : null,
-    m.local && m.visitante ? `${m.local.partidos} PJ en casa · ${m.visitante.partidos} PJ fuera` : null,
-  ].filter(Boolean);
-  return (
-    <Link
-      href={`/partido/${p.id}`}
-      className="block px-4 py-3 transition-colors duration-150 hover:bg-superficie-2 focus-visible:bg-superficie-2 focus-visible:outline-offset-[-2px]"
-    >
-      <div className={cx(REJILLA, "gap-y-1.5")}>
-        <div className="row-span-2 flex flex-col items-start gap-1 self-start">
-          <Marcador p={p} />
-          {p.estado === "finalizado" ? <span className="text-[11px] text-texto-3">Final</span> : null}
-        </div>
-        <LineaEquipo e={p.local} m={m.local} rol="local en casa" />
-        <LineaEquipo e={p.visitante} m={m.visitante} rol="visitante fuera" />
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 pl-[calc(3.25rem+0.375rem)] text-[11px] text-texto-3 sm:pl-[calc(3.5rem+0.5rem)]">
-        {p.estado === "programado" ? <InsigniaOnce tipo={p.tipo_once} /> : null}
-        <span className="min-w-0 truncate">{pie.join(" · ")}</span>
-      </div>
-    </Link>
   );
 }

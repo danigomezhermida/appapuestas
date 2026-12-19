@@ -5,16 +5,16 @@ import { CabeceraPagina } from "@/components/ui/basicos";
 
 export const metadata: Metadata = metaPagina({
   titulo: "Buscar",
-  descripcion: "Busca jugadores y equipos de las 7 ligas: Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Championship y LaLiga Hypermotion.",
+  descripcion:
+    "Busca jugadores, equipos, partidos de hoy y próximos y árbitros de las 7 ligas: Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Championship y LaLiga Hypermotion.",
   ruta: "/buscar",
 });
 
 export default function BuscarPage() {
   return (
-    <>
-      <CabeceraPagina titulo="Buscar" subtitulo="Jugadores y equipos de las 7 ligas." />
-      <BuscadorGlobal grande autoFocus />
-      <p className="mt-3 text-sm text-texto-3">Escribe al menos 2 letras. No hace falta poner acentos.</p>
-    </>
+    <div className="mx-auto max-w-2xl">
+      <CabeceraPagina titulo="Buscar" subtitulo="Jugadores, equipos, partidos y árbitros de las 7 ligas. Sin acentos ni mayúsculas." />
+      <BuscadorGlobal autoFocus />
+    </div>
   );
 }

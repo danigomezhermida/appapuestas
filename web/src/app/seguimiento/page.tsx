@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { metaPagina } from "@/lib/sitio";
-import Link from "next/link";
 import { Suspense } from "react";
 import { SeguimientoCliente } from "@/components/seguimiento/SeguimientoCliente";
-import { CabeceraPagina } from "@/components/ui/basicos";
+import { Boton, CabeceraPagina } from "@/components/ui";
+import { IconoBanca } from "@/components/ui/Iconos";
 import { EsqueletoSeguimiento } from "@/components/ui/esqueletos";
 
 export const metadata: Metadata = metaPagina({
@@ -17,15 +17,12 @@ export default function SeguimientoPage({ searchParams }: PageProps<"/seguimient
   return (
     <>
       <CabeceraPagina
-        titulo="Mis líneas seguidas"
-        subtitulo="Guardadas en este dispositivo. Se resuelven solas cuando el partido tiene estadísticas completas."
+        titulo="Seguimiento"
+        subtitulo="Tus líneas seguidas. Se resuelven solas al terminar el partido."
         acciones={
-          <Link
-            href="/seguimiento/banca"
-            className="inline-flex h-10 lg:h-9 items-center rounded-lg border border-borde-fuerte px-3 text-sm font-medium text-texto-2 transition-colors hover:border-acento hover:text-acento"
-          >
-            Configurar banca
-          </Link>
+          <Boton variante="secundario" tamano="sm" href="/seguimiento/banca" icono={<IconoBanca />}>
+            Mi banca
+          </Boton>
         }
       />
       <Suspense fallback={<EsqueletoSeguimiento />}>

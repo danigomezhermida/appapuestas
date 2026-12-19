@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PanelCuenta } from "@/components/cuenta/PanelCuenta";
-import { CabeceraPagina } from "@/components/ui/basicos";
+import { CabeceraPagina } from "@/components/ui";
 import { isDemo } from "@/lib/data";
 import { metaPagina } from "@/lib/sitio";
 
@@ -19,12 +19,12 @@ export const metadata: Metadata = isDemo
 export default function CuentaPage() {
   if (isDemo) notFound();
   return (
-    <>
+    <div className="mx-auto max-w-5xl">
       <CabeceraPagina
         titulo="Cuenta"
         subtitulo="Opcional. Sincroniza tus líneas seguidas y tu banca entre el móvil y el ordenador."
       />
       <PanelCuenta />
-    </>
+    </div>
   );
 }

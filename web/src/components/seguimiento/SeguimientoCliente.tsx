@@ -1,68 +1,37 @@
 "use client";
 
 /**
- * /seguimiento: líneas seguidas en este dispositivo (localStorage).
- *  · KPIs: pendientes, verdes, rojas, anuladas; apostado, beneficio y yield (sólo líneas
- *    resueltas con cuota y stake) y consumo del tope diario.
- *  · Pestaña «Partidos de hoy/próximos» (modo partido): partido, hora, estado del once,
- *    p, cuota, EV, stake; se resuelven solas (verde/roja/anulada) con el valor real.
- *  · Pestaña «Radar fijo»: hit rate de la línea en la temporada, próximo partido y últimos 5.
- *  · Filtros, edición (cuota → EV, stake, nota), borrado con confirmación y CSV.
+ * /seguimiento (DISENO §3.5): líneas seguidas en este dispositivo (localStorage).
+ *  · KPIs en carril: Pendientes · Ganadas · Perdidas · Nulas · Stake · Beneficio · Yield, y el
+ *    consumo del tope diario.
+ *  · Pestañas `Hoy y próximos` (modo partido, pendientes, agrupadas por día) · `Radar fijo`
+ *    (hit rate actual, tira U5 y próximo partido) · `Historial` (resueltas).
+ *  · Búsqueda, filtro por objetivo/estado, edición en hoja, borrado con confirmación y CSV.
  */
-import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { LeyendaTira, TiraPartidos } from "@/components/tendencias/TiraPartidos";
-import { IconoBanca } from "@/components/ui/Iconos";
-import { Pestanas } from "@/components/ui/Pestanas";
-import { cx, EsqueletoLista, Insignia, Tarjeta } from "@/components/ui/basicos";
-import { Segmentado, Selector } from "@/components/ui/controles";
-import type { ContextoLineaVivo, RespuestaContexto } from "@/lib/data/seguimiento";
+import { useEffect, useMemo, useState } from "react";
+import { LeyendaTira } from "@/components/tendencias/TiraPartidos";
+import { Boton, CarrilChips, EmptyState, Panel, Sheet, Skeleton, Tabs, cx, toast } from "@/components/ui";
+import { IconoBuscar, IconoCerrar, IconoCheck, IconoNubeError, IconoSeguimiento, IconoTendencias } from "@/components/ui/Iconos";
+import type { RespuestaContexto } from "@/lib/data/seguimiento";
 import { topeDiarioU, valorUnidadEur, type BancaConfig } from "@/lib/engine/banca";
-import { calcularEV, calcularValor } from "@/lib/engine/valor";
 import { fechaMadrid } from "@/lib/fechas";
+import { etiquetaDia, formatEur, formatEV, formatU } from "@/lib/format";
 import {
-  etiquetaDia,
-  formatCuota,
-  formatEur,
-  formatEV,
-  formatFechaCorta,
-  formatHora,
-  formatLineaMercado,
-  formatNumeroCompacto,
-  formatPct,
-  formatRecord,
-  formatU,
-  parseCuota,
-  parseDecimal,
-} from "@/lib/format";
-import { etiquetaMercado } from "@/lib/mercados";
-import {
-  beneficioLinea,
   calcularKpis,
   contextoReconstruido,
-  ETIQUETA_ONCE,
   filtrarLineas,
-  FILTROS_SEGUIMIENTO_DEFECTO,
   lineasACsv,
   nombreArchivoCsv,
-  OPCIONES_ESTADO,
-  OPCIONES_OBJETIVO,
   ordenarLineasPartido,
   ordenarLineasRadar,
-  stakeEurLinea,
   type FiltroEstadoLinea,
   type FiltroObjetivoLinea,
-  type FiltrosSeguimiento,
 } from "@/lib/seguimiento";
 import { useBanca, useHidratado, useLineasSeguidas } from "@/lib/storage/hooks";
-import {
-  almacenLineas,
-  pushLineaGuardada,
-  stakeHoyU,
-  validarLinea,
-  type ContextoLinea,
-  type LineaSeguida,
-} from "@/lib/storage/lineas";
+import { almacenLineas, stakeHoyU, type ContextoLinea, type LineaSeguida } from "@/lib/storage/lineas";
+import { HojaEditarLinea } from "./EditorLinea";
+import { CabeceraFilas, FilaLinea, FilaRadar, mercadoLinea, sujetoLinea } from "./FilasSeguimiento";
+import { IconoDescargar } from "@/components/ui/Iconos";
 
 // ---------- Contexto en vivo (API) ---------------------------------------------------------
 
@@ -76,6 +45,7 @@ function claveObjetivos(lineas: readonly LineaSeguida[]): string {
 
 function useContextoLineas(lineas: readonly LineaSeguida[], activo: boolean) {
   const clave = useMemo(() => claveObjetivos(lineas), [lineas]);
+  const [intento, setIntento] = useState(0);
   const [estado, setEstado] = useState<{ clave: string; datos: RespuestaContexto | null; error: boolean } | null>(null);
 
   useEffect(() => {
@@ -105,23 +75,42 @@ function useContextoLineas(lineas: readonly LineaSeguida[], activo: boolean) {
         if (e.name !== "AbortError") setEstado((prev) => ({ clave, datos: prev?.datos ?? null, error: true }));
       });
     return () => ctrl.abort();
-  }, [clave, activo]);
+  }, [clave, activo, intento]);
 
   return {
     datos: estado?.datos ?? null,
     cargando: activo && lineas.length > 0 && estado?.clave !== clave,
     error: estado?.clave === clave && estado.error,
+    reintentar: () => setIntento((n) => n + 1),
   };
 }
 
 // ---------- Página ---------------------------------------------------------------------------
 
+type Pestana = "hoy" | "radar" | "historial";
+const ID_PANEL = "seguimiento";
+
+function pestanaInicial(t: string | null): Pestana {
+  if (t === "radar" || t === "historial") return t;
+  return "hoy";
+}
+
 export function SeguimientoCliente({ tabInicial }: { tabInicial: string | null }) {
   const hidratado = useHidratado();
   const { lineas, actualizar, eliminar } = useLineasSeguidas();
   const { banca } = useBanca();
-  const [filtros, setFiltros] = useState<FiltrosSeguimiento>(FILTROS_SEGUIMIENTO_DEFECTO);
+  const [pestana, setPestana] = useState<Pestana>(() => pestanaInicial(tabInicial));
+  const [texto, setTexto] = useState("");
+  const [objetivo, setObjetivo] = useState<FiltroObjetivoLinea>("todos");
+  const [estado, setEstado] = useState<FiltroEstadoLinea>("todos");
+  const [deslizada, setDeslizada] = useState<string | null>(null);
+  const [editando, setEditando] = useState<LineaSeguida | null>(null);
+  const [borrando, setBorrando] = useState<LineaSeguida | null>(null);
+  const [anuncio, setAnuncio] = useState("");
   const ctx = useContextoLineas(lineas, hidratado);
+  // «Ahora» del servidor si lo hay; si no, el del cliente (sólo tras hidratar).
+  const [ahoraCliente] = useState(() => new Date().toISOString());
+  const ahora = ctx.datos?.ahora ?? ahoraCliente;
 
   // Líneas llegadas desde la cuenta sin `contexto`: se completa con los nombres del contexto en vivo
   // (no cambia `actualizado_en`, así que no se vuelve a sincronizar).
@@ -136,26 +125,34 @@ export function SeguimientoCliente({ tabInicial }: { tabInicial: string | null }
     if (nuevos.size) almacenLineas.guardar((prev) => prev.map((l) => (nuevos.has(l.client_id) && !l.contexto ? { ...l, contexto: nuevos.get(l.client_id)! } : l)));
   }, [ctx.datos]);
 
-  if (!hidratado) {
-    return (
-      <div className="space-y-4" aria-busy="true" aria-label="Cargando tus líneas">
-        <EsqueletoLista filas={2} />
-        <EsqueletoLista filas={4} />
-      </div>
-    );
+  function elegir(p: Pestana) {
+    setPestana(p);
+    setDeslizada(null);
+    const url = new URL(window.location.href);
+    if (p === "hoy") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", p);
+    window.history.replaceState(window.history.state, "", url);
   }
 
+  const grupos = useMemo(() => {
+    const hoy = lineas.filter((l) => l.modo === "partido" && l.estado === "pendiente");
+    const radar = lineas.filter((l) => l.modo === "radar" && l.estado === "pendiente");
+    const historial = lineas.filter((l) => l.estado !== "pendiente");
+    return { hoy, radar, historial };
+  }, [lineas]);
+
+  if (!hidratado) return <EsqueletoCliente />;
+
   const unidad = valorUnidadEur(banca);
-  const partido = filtrarLineas(
-    lineas.filter((l) => l.modo === "partido"),
-    filtros,
-  );
-  const radar = filtrarLineas(
-    lineas.filter((l) => l.modo === "radar"),
-    filtros,
-  );
-  const nPartido = lineas.filter((l) => l.modo === "partido").length;
-  const nRadar = lineas.length - nPartido;
+  const filtros = { texto, objetivo, estado: pestana === "historial" ? estado : ("todos" as const) };
+  const visibles =
+    pestana === "hoy"
+      ? ordenarLineasPartido(filtrarLineas(grupos.hoy, filtros))
+      : pestana === "radar"
+        ? ordenarLineasRadar(filtrarLineas(grupos.radar, filtros))
+        : ordenarLineasPartido(filtrarLineas(grupos.historial, filtros));
+  const totalPestana = grupos[pestana].length;
+  const hayFiltros = texto.trim() !== "" || objetivo !== "todos" || (pestana === "historial" && estado !== "todos");
 
   function exportar() {
     const csv = lineasACsv(lineas, unidad);
@@ -167,97 +164,380 @@ export function SeguimientoCliente({ tabInicial }: { tabInicial: string | null }
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    toast({ mensaje: "CSV descargado", detalle: `${lineas.length} líneas` });
   }
 
+  function confirmarBorrado() {
+    if (!borrando) return;
+    const l = borrando;
+    eliminar(l.client_id);
+    setBorrando(null);
+    setAnuncio(`Línea eliminada: ${sujetoLinea(l)}.`);
+    toast({ mensaje: "Línea eliminada", detalle: `${sujetoLinea(l)} · ${mercadoLinea(l)}`, tono: "info" });
+    document.getElementById(`${ID_PANEL}-panel`)?.focus();
+  }
+
+  const filaComun = (l: LineaSeguida) => ({
+    l,
+    vivo: ctx.datos?.lineas[l.client_id] ?? null,
+    cargando: ctx.cargando,
+    ahora,
+    abierta: deslizada === l.client_id,
+    onAbrir: (v: boolean) => setDeslizada(v ? l.client_id : null),
+    onEditar: () => setEditando(l),
+    onEliminar: () => setBorrando(l),
+  });
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 lg:space-y-5">
+      <p role="status" className="sr-only">
+        {anuncio}
+      </p>
       <Kpis lineas={lineas} banca={banca} />
 
       {lineas.length === 0 ? (
-        <Vacio />
+        <EmptyState
+          icono={<IconoSeguimiento />}
+          titulo="Aún no sigues ninguna línea"
+          descripcion="Abre un jugador, un equipo o un partido, escribe tu cuota en la calculadora y pulsa «Seguir línea». Se guardan en este dispositivo."
+          accion={
+            <>
+              <Boton variante="primario" href="/tendencias" icono={<IconoTendencias />}>
+                Buscar en Tendencias
+              </Boton>
+              <Boton variante="secundario" href="/">
+                Ver la jornada
+              </Boton>
+            </>
+          }
+        />
       ) : (
-        <>
-          <Filtros filtros={filtros} onCambio={setFiltros} onExportar={exportar} />
-          {ctx.error ? (
-            <p role="status" className="rounded-lg border border-aviso/30 bg-aviso/10 px-3 py-2 text-xs text-aviso">
-              No se pudo cargar el estado de los partidos. Tus líneas siguen guardadas; se reintentará al volver a la página.
-            </p>
-          ) : null}
-          <Pestanas
+        <div>
+          <Tabs<Pestana>
             etiqueta="Tipo de seguimiento"
-            inicial={tabInicial}
-            pestanas={[
-              {
-                clave: "partidos",
-                etiqueta: (
-                  <>
-                    Partidos de hoy/próximos <span className="num text-texto-3">({nPartido})</span>
-                  </>
-                ),
-                contenido: (
-                  <ListaLineas
-                    lineas={ordenarLineasPartido(partido)}
-                    total={nPartido}
-                    modo="partido"
-                    banca={banca}
-                    todas={lineas}
-                    ctx={ctx}
-                    onActualizar={actualizar}
-                    onEliminar={eliminar}
-                  />
-                ),
-              },
-              {
-                clave: "radar",
-                etiqueta: (
-                  <>
-                    Radar fijo <span className="num text-texto-3">({nRadar})</span>
-                  </>
-                ),
-                contenido: (
-                  <ListaLineas
-                    lineas={ordenarLineasRadar(radar)}
-                    total={nRadar}
-                    modo="radar"
-                    banca={banca}
-                    todas={lineas}
-                    ctx={ctx}
-                    onActualizar={actualizar}
-                    onEliminar={eliminar}
-                  />
-                ),
-              },
+            items={[
+              { clave: "hoy", etiqueta: "Hoy y próximos", contador: grupos.hoy.length },
+              { clave: "radar", etiqueta: "Radar fijo", contador: grupos.radar.length },
+              { clave: "historial", etiqueta: "Historial", contador: grupos.historial.length },
             ]}
+            valor={pestana}
+            onCambio={elegir}
+            idPanel={`${ID_PANEL}-panel`}
+            panelUnico
+            pegajosa
           />
-        </>
+          <div
+            id={`${ID_PANEL}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${ID_PANEL}-panel-tab-${pestana}`}
+            tabIndex={-1}
+            className="space-y-3 pt-4 outline-none"
+          >
+            <Filtros
+              texto={texto}
+              onTexto={setTexto}
+              objetivo={objetivo}
+              onObjetivo={setObjetivo}
+              estado={pestana === "historial" ? estado : null}
+              onEstado={setEstado}
+              onExportar={exportar}
+            />
+            {ctx.error ? (
+              <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-panel border border-line bg-s1 px-4 py-3 text-small text-t2">
+                <IconoNubeError width={18} height={18} className="shrink-0 text-t3" />
+                <span className="min-w-0 flex-1">No se pudo cargar el estado de los partidos. Tus líneas siguen guardadas.</span>
+                <Boton variante="secundario" tamano="sm" onClick={ctx.reintentar}>
+                  Reintentar
+                </Boton>
+              </div>
+            ) : null}
+            {totalPestana === 0 ? (
+              <VacioPestana pestana={pestana} onIr={elegir} />
+            ) : visibles.length === 0 ? (
+              <EmptyState
+                icono={<IconoBuscar />}
+                titulo="Ninguna línea coincide"
+                descripcion={hayFiltros ? "Prueba con otro texto o quita los filtros." : undefined}
+                accion={
+                  hayFiltros ? (
+                    <Boton
+                      variante="secundario"
+                      onClick={() => {
+                        setTexto("");
+                        setObjetivo("todos");
+                        setEstado("todos");
+                      }}
+                    >
+                      Quitar filtros
+                    </Boton>
+                  ) : undefined
+                }
+              />
+            ) : pestana === "radar" ? (
+              <Panel relleno={false} as="section" aria-label="Radar fijo">
+                <div className="border-b border-line px-4 py-2.5 lg:px-5">
+                  <LeyendaTira />
+                </div>
+                <CabeceraFilas radar />
+                <ul>
+                  {visibles.map((l) => (
+                    <FilaRadar key={l.client_id} {...filaComun(l)} equipos={ctx.datos?.equipos ?? {}} />
+                  ))}
+                </ul>
+              </Panel>
+            ) : pestana === "hoy" ? (
+              <ListaPorDia
+                lineas={visibles}
+                ahora={ahora}
+                fecha={(l) => ctx.datos?.lineas[l.client_id]?.partido?.fecha_utc ?? l.contexto?.fecha_utc ?? null}
+                render={(l) => <FilaLinea key={l.client_id} {...filaComun(l)} banca={banca} />} />
+            ) : (
+              <Panel relleno={false} as="section" aria-label="Historial">
+                <CabeceraFilas />
+                <ul>
+                  {visibles.map((l) => (
+                    <FilaLinea key={l.client_id} {...filaComun(l)} banca={banca} />
+                  ))}
+                </ul>
+              </Panel>
+            )}
+            <p className="text-small text-t3">
+              {pestana === "radar"
+                ? "El radar vigila la línea jornada a jornada: hit rate de la temporada actual (solo liga) y los últimos 5 partidos."
+                : "Las líneas se resuelven solas cuando el partido tiene estadísticas completas. Beneficio y yield cuentan solo líneas resueltas con cuota y stake."}{" "}
+              <span className="lg:hidden">Desliza una línea a la izquierda para editarla o eliminarla.</span>
+            </p>
+          </div>
+        </div>
       )}
+
+      <HojaEditarLinea
+        linea={editando}
+        titulo={editando ? `${sujetoLinea(editando)} · ${mercadoLinea(editando)}` : ""}
+        banca={banca}
+        todas={lineas}
+        onCerrar={() => setEditando(null)}
+        onGuardar={(c) => {
+          if (editando) actualizar(editando.client_id, c);
+          setEditando(null);
+        }}
+      />
+      <Sheet
+        abierta={borrando !== null}
+        onCerrar={() => setBorrando(null)}
+        lado="centro"
+        titulo="¿Eliminar esta línea?"
+        descripcion={borrando ? `${sujetoLinea(borrando)} · ${mercadoLinea(borrando)}` : undefined}
+        pie={
+          <div className="flex gap-2">
+            <Boton variante="secundario" tamano="lg" className="flex-1" onClick={() => setBorrando(null)}>
+              Cancelar
+            </Boton>
+            <Boton variante="peligro" tamano="lg" className="flex-1" onClick={confirmarBorrado}>
+              Eliminar
+            </Boton>
+          </div>
+        }
+      >
+        <p className="text-body text-t2">Se borra de este dispositivo{borrando?.estado !== "pendiente" ? " y deja de contar en tus KPIs" : ""}. No se puede deshacer.</p>
+      </Sheet>
     </div>
   );
 }
 
-function Vacio() {
+function EsqueletoCliente() {
   return (
-    <Tarjeta className="p-6 text-center">
-      <h2 className="text-base font-semibold text-texto">Aún no sigues ninguna línea</h2>
-      <p className="mx-auto mt-1 max-w-md text-sm text-texto-2">
-        Abre un jugador, un equipo o un partido, escribe la cuota de tu casa en la calculadora y pulsa «Seguir línea». Se guardan sólo en
-        este dispositivo.
-      </p>
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <Link
-          href="/"
-          className="inline-flex h-10 lg:h-9 items-center rounded-lg bg-acento px-3 text-sm font-semibold text-fondo hover:bg-acento-fuerte"
-        >
-          Ver la jornada
-        </Link>
-        <Link
-          href="/tendencias"
-          className="inline-flex h-10 lg:h-9 items-center rounded-lg border border-borde-fuerte px-3 text-sm font-medium text-texto-2 hover:text-texto"
-        >
-          Ver tendencias
-        </Link>
+    <div className="space-y-4" aria-busy="true" aria-label="Cargando tus líneas">
+      <div className="flex gap-px overflow-hidden rounded-panel border border-line bg-line">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className="min-w-[7.5rem] flex-1 space-y-2 bg-s1 p-4">
+            <Skeleton forma="linea" className="w-16" />
+            <Skeleton className="h-6 w-12" />
+          </div>
+        ))}
       </div>
-    </Tarjeta>
+      <Skeleton className="h-11 w-full max-w-md" />
+      <div className="overflow-hidden rounded-panel border border-line bg-s1">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="flex items-center gap-3 border-b border-line px-4 py-3.5 last:border-b-0">
+            <div className="flex-1 space-y-2">
+              <Skeleton forma="linea" className="w-1/2" />
+              <Skeleton forma="linea" className="h-2.5 w-1/3" />
+            </div>
+            <Skeleton className="h-6 w-16 rounded-full" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** «Hoy y próximos»: un panel por día (Hoy · Mañana · sáb, 21 dic…). */
+function ListaPorDia({
+  lineas,
+  ahora,
+  fecha,
+  render,
+}: {
+  lineas: LineaSeguida[];
+  ahora: string;
+  fecha: (l: LineaSeguida) => string | null;
+  render: (l: LineaSeguida) => React.ReactNode;
+}) {
+  const dias: { clave: string; etiqueta: string; lineas: LineaSeguida[] }[] = [];
+  const ordenadas = [...lineas].sort((a, b) => (fecha(a) ?? "9").localeCompare(fecha(b) ?? "9"));
+  for (const l of ordenadas) {
+    const f = fecha(l);
+    const clave = f ? fechaMadrid(f) : "sin-fecha";
+    let g = dias.find((d) => d.clave === clave);
+    if (!g) {
+      g = { clave, etiqueta: f ? etiquetaDia(clave, ahora) : "Sin fecha", lineas: [] };
+      dias.push(g);
+    }
+    g.lineas.push(l);
+  }
+  return (
+    <div className="space-y-4">
+      {dias.map((d) => (
+        <Panel key={d.clave} relleno={false} as="section" aria-label={d.etiqueta}>
+          <h3 className="flex items-center gap-2 border-b border-line px-4 py-2.5 lg:px-5">
+            <span className="text-heading text-t1 first-letter:uppercase">{d.etiqueta}</span>
+            <span className="text-small text-t3" data-num>
+              {d.lineas.length} {d.lineas.length === 1 ? "línea" : "líneas"}
+            </span>
+          </h3>
+          <CabeceraFilas />
+          <ul>{d.lineas.map(render)}</ul>
+        </Panel>
+      ))}
+    </div>
+  );
+}
+
+function VacioPestana({ pestana, onIr }: { pestana: Pestana; onIr: (p: Pestana) => void }) {
+  if (pestana === "hoy")
+    return (
+      <EmptyState
+        icono={<IconoSeguimiento />}
+        titulo="Nada pendiente para hoy ni próximos días"
+        descripcion="Sigue una línea de un partido que aún no ha empezado y aparecerá aquí con su estado de once."
+        accion={
+          <>
+            <Boton variante="primario" href="/tendencias" icono={<IconoTendencias />}>
+              Buscar en Tendencias
+            </Boton>
+            <Boton variante="secundario" onClick={() => onIr("historial")}>
+              Ver historial
+            </Boton>
+          </>
+        }
+      />
+    );
+  if (pestana === "radar")
+    return (
+      <EmptyState
+        icono={<IconoSeguimiento />}
+        titulo="Tu radar está vacío"
+        descripcion="Al seguir una línea elige «Radar fijo» para vigilarla jornada a jornada, sin atarla a un partido."
+        accion={
+          <Boton variante="secundario" href="/tendencias">
+            Ir a Tendencias
+          </Boton>
+        }
+      />
+    );
+  return (
+    <EmptyState
+      icono={<IconoCheck />}
+      titulo="Aún no hay líneas resueltas"
+      descripcion="Cuando termine un partido con estadísticas completas, tus líneas pasarán aquí en verde, roja o nula."
+      accion={
+        <Boton variante="secundario" onClick={() => onIr("hoy")}>
+          Ver pendientes
+        </Boton>
+      }
+    />
+  );
+}
+
+// ---------- Filtros ------------------------------------------------------------------------------
+
+function Filtros({
+  texto,
+  onTexto,
+  objetivo,
+  onObjetivo,
+  estado,
+  onEstado,
+  onExportar,
+}: {
+  texto: string;
+  onTexto: (t: string) => void;
+  objetivo: FiltroObjetivoLinea;
+  onObjetivo: (o: FiltroObjetivoLinea) => void;
+  estado: FiltroEstadoLinea | null;
+  onEstado: (e: FiltroEstadoLinea) => void;
+  onExportar: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-3">
+      <div className="flex min-w-0 items-center gap-2 lg:w-72">
+        <label className="relative flex h-11 min-w-0 flex-1 items-center rounded-ctl border border-line-2 bg-s3 transition-colors duration-120 focus-within:border-pos focus-within:bg-s1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus claro:bg-s1 lg:h-9">
+          <span className="sr-only">Buscar en tus líneas</span>
+          <IconoBuscar width={16} height={16} className="ml-3 shrink-0 text-t3" />
+          <input
+            type="search"
+            value={texto}
+            onChange={(e) => onTexto(e.target.value)}
+            placeholder="Jugador, equipo, mercado o nota"
+            className="h-full w-full min-w-0 bg-transparent px-2.5 text-body text-t1 outline-none placeholder:text-t3/80 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {texto ? (
+            <button type="button" aria-label="Borrar búsqueda" onClick={() => onTexto("")} className="mr-1 flex size-9 items-center justify-center rounded-ctl text-t3 hover:text-t1 lg:size-7">
+              <IconoCerrar width={14} height={14} />
+            </button>
+          ) : null}
+        </label>
+        <div className="lg:hidden">
+          <Boton variante="secundario" icono={<IconoDescargar />} onClick={onExportar} aria-label="Exportar CSV">
+            CSV
+          </Boton>
+        </div>
+      </div>
+      <CarrilChips<FiltroObjetivoLinea>
+        etiqueta="Objetivo"
+        tamano="sm"
+        opciones={[
+          { clave: "todos", etiqueta: "Todos" },
+          { clave: "jugador", etiqueta: "Jugadores" },
+          { clave: "equipo", etiqueta: "Equipos" },
+          { clave: "partido", etiqueta: "Partidos" },
+        ]}
+        valor={objetivo}
+        onCambio={onObjetivo}
+        className="min-w-0"
+      />
+      {estado !== null ? (
+        <CarrilChips<FiltroEstadoLinea>
+          etiqueta="Resultado"
+          tamano="sm"
+          opciones={[
+            { clave: "todos", etiqueta: "Todas" },
+            { clave: "verde", etiqueta: "Ganadas" },
+            { clave: "rojo", etiqueta: "Perdidas" },
+            { clave: "anulada", etiqueta: "Nulas" },
+          ]}
+          valor={estado}
+          onCambio={onEstado}
+          className="min-w-0 lg:border-l lg:border-line lg:pl-3"
+        />
+      ) : null}
+      <div className="hidden lg:ml-auto lg:block">
+        <Boton variante="fantasma" tamano="sm" icono={<IconoDescargar />} onClick={onExportar}>
+          Exportar CSV
+        </Boton>
+      </div>
+    </div>
   );
 }
 
@@ -268,660 +548,67 @@ function Kpis({ lineas, banca }: { lineas: readonly LineaSeguida[]; banca: Banca
   const k = calcularKpis(lineas, unidad);
   const hoy = stakeHoyU(lineas);
   const tope = topeDiarioU(banca);
-  const usoTope = tope > 0 ? Math.min(1, hoy / tope) : 0;
-  const tonoBeneficio = k.beneficio_u > 0 ? "text-verde" : k.beneficio_u < 0 ? "text-rojo" : "text-texto";
+  const uso = tope > 0 ? Math.min(1, hoy / tope) : 0;
   const signo = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "");
+  const stakeU = Math.round((k.apostado_u + k.pendiente_u) * 100) / 100;
+  const stakeEur = Math.round((k.apostado_eur + k.pendiente_eur) * 100) / 100;
 
   return (
-    <section aria-label="Resumen de tus líneas" className="space-y-3">
-      <dl className="grid grid-cols-4 gap-2">
-        <Kpi
-          compacto
-          etiqueta="Pendientes"
-          valor={String(k.pendientes)}
-          detalle={k.pendiente_u > 0 ? `${formatU(k.pendiente_u)} en juego` : "Sin stake en juego"}
-        />
-        <Kpi compacto etiqueta="Verdes" valor={String(k.verdes)} tono="text-verde" marca="✓" />
-        <Kpi compacto etiqueta="Rojas" valor={String(k.rojas)} tono="text-rojo" marca="✗" />
-        <Kpi compacto etiqueta="Anuladas" valor={String(k.anuladas)} detalle="Push o sin minutos" />
-      </dl>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Kpi etiqueta="Apostado" valor={formatU(k.apostado_u)} detalle={`${formatEur(k.apostado_eur)} · ${k.conApuesta} resueltas`} />
+    <section aria-label="Resumen de tus líneas" className="space-y-2">
+      <dl className="carril -mx-4 flex gap-px border-y border-line bg-line sm:mx-0 sm:overflow-hidden sm:rounded-panel sm:border-x lg:grid lg:grid-cols-7">
+        <Kpi etiqueta="Pendientes" valor={String(k.pendientes)} sub={k.pendiente_u > 0 ? `${formatU(k.pendiente_u)} en juego` : "Sin stake"} />
+        <Kpi etiqueta="Ganadas" valor={String(k.verdes)} icono={<IconoCheck width={14} height={14} strokeWidth={2.25} className="text-pos" />} sub="Verdes" />
+        <Kpi etiqueta="Perdidas" valor={String(k.rojas)} icono={<IconoCerrar width={13} height={13} strokeWidth={2.25} className="text-neg" />} sub="Rojas" />
+        <Kpi etiqueta="Nulas" valor={String(k.anuladas)} sub="Push o sin minutos" />
+        <Kpi etiqueta="Stake" valor={formatU(stakeU)} sub={formatEur(stakeEur)} />
         <Kpi
           etiqueta="Beneficio"
           valor={`${signo(k.beneficio_u)}${formatU(Math.abs(k.beneficio_u))}`}
-          tono={tonoBeneficio}
-          detalle={`${signo(k.beneficio_eur)}${formatEur(Math.abs(k.beneficio_eur))}`}
+          tono={k.beneficio_u > 0 ? "text-pos" : k.beneficio_u < 0 ? "text-neg" : undefined}
+          sub={`${signo(k.beneficio_eur)}${formatEur(Math.abs(k.beneficio_eur))}`}
         />
         <Kpi
           etiqueta="Yield"
           valor={k.yield === null ? "—" : formatEV(k.yield)}
-          tono={k.yield === null ? undefined : k.yield > 0 ? "text-verde" : k.yield < 0 ? "text-rojo" : undefined}
-          detalle="Beneficio / apostado"
+          tono={k.yield === null ? "text-t3" : k.yield > 0 ? "text-pos" : k.yield < 0 ? "text-neg" : undefined}
+          sub={`${k.conApuesta} con cuota`}
         />
-        <div className="rounded-xl border border-borde bg-superficie p-3">
-          <dt className="flex items-center justify-between gap-2 text-xs text-texto-3">
-            <span>Stake de hoy</span>
-            <Link
-              href="/seguimiento/banca"
-              className="-my-3 -mr-1 inline-flex min-h-10 items-center gap-1 px-1 font-medium text-texto-2 hover:text-acento lg:my-0 lg:min-h-0"
-            >
-              <IconoBanca width={13} height={13} />
-              Banca
-            </Link>
-          </dt>
-          <dd className="num mt-1 text-lg leading-tight font-semibold text-texto">
-            {formatU(hoy)} <span className="text-sm font-normal text-texto-3">de {formatU(tope)}</span>
-          </dd>
-          <dd>
-            <div
-              className="mt-2 h-1.5 overflow-hidden rounded-full bg-superficie-3"
-              role="meter"
-              aria-label="Uso del tope diario"
-              aria-valuemin={0}
-              aria-valuemax={tope}
-              aria-valuenow={hoy}
-            >
-              <div
-                className={cx("h-full rounded-full", usoTope >= 1 ? "bg-rojo" : usoTope >= 0.8 ? "bg-aviso" : "bg-acento")}
-                style={{ width: `${usoTope * 100}%` }}
-              />
-            </div>
-            <p className="num mt-1 text-[11px] text-texto-3">1u = {formatEur(unidad)}</p>
-          </dd>
-        </div>
       </dl>
-      <p className="text-[11px] leading-relaxed text-texto-3">
-        Apostado, beneficio y yield cuentan sólo líneas resueltas en verde o roja con cuota y stake. Las resueltas usan el € guardado al
-        seguirlas; las pendientes se muestran con tu unidad actual.
-      </p>
+      <div className="flex items-center gap-3 px-0.5 text-small text-t2" data-num>
+        <span className="shrink-0">
+          Hoy <span className="font-medium text-t1">{formatU(hoy)}</span> de {formatU(tope)}
+        </span>
+        <div
+          className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-s3"
+          role="meter"
+          aria-label="Uso del tope diario"
+          aria-valuemin={0}
+          aria-valuemax={tope}
+          aria-valuenow={hoy}
+        >
+          <div className={cx("h-full rounded-full transition-[width] duration-180", uso >= 1 ? "bg-neg-fill" : uso >= 0.8 ? "bg-warn" : "bg-pos-fill")} style={{ width: `${uso * 100}%` }} />
+        </div>
+        <span className="shrink-0 text-t3">1u = {formatEur(unidad)}</span>
+      </div>
     </section>
   );
 }
 
-function Kpi({
-  etiqueta,
-  valor,
-  detalle,
-  tono,
-  marca,
-  compacto = false,
-}: {
-  etiqueta: string;
-  valor: string;
-  detalle?: string;
-  tono?: string;
-  marca?: string;
-  /** Fila de 4 en móvil: menos relleno y sin detalle. */
-  compacto?: boolean;
-}) {
+function Kpi({ etiqueta, valor, sub, tono, icono }: { etiqueta: string; valor: string; sub?: string; tono?: string; icono?: React.ReactNode }) {
   return (
-    <div className={cx("min-w-0 rounded-xl border border-borde bg-superficie", compacto ? "p-2.5 sm:p-3" : "p-3")}>
-      <dt className={cx("truncate text-texto-3", compacto ? "text-[11px] sm:text-xs" : "text-xs")}>{etiqueta}</dt>
-      <dd className={cx("num mt-1 text-lg leading-tight font-semibold", tono ?? "text-texto")}>
-        {marca ? (
-          <span aria-hidden="true" className="mr-1 text-sm">
-            {marca}
-          </span>
-        ) : null}
+    <div className="min-w-[7.25rem] shrink-0 snap-start bg-s1 px-4 py-3 first:pl-4 lg:min-w-0">
+      <dt className="flex items-center gap-1.5 text-label text-t3">
+        {icono}
+        {etiqueta}
+      </dt>
+      <dd className={cx("mt-1 text-data-lg", tono ?? "text-t1")} data-num>
         {valor}
       </dd>
-      {detalle ? <dd className={cx("num mt-1 text-[11px] text-texto-3", compacto && "hidden sm:block")}>{detalle}</dd> : null}
-    </div>
-  );
-}
-
-// ---------- Filtros ------------------------------------------------------------------------------
-
-function Filtros({
-  filtros,
-  onCambio,
-  onExportar,
-}: {
-  filtros: FiltrosSeguimiento;
-  onCambio: (f: FiltrosSeguimiento) => void;
-  onExportar: () => void;
-}) {
-  return (
-    <div className="flex flex-wrap items-end gap-3">
-      <Segmentado<FiltroEstadoLinea>
-        etiqueta="Estado"
-        ocultarEtiqueta={false}
-        tamano="sm"
-        opciones={OPCIONES_ESTADO}
-        valor={filtros.estado}
-        onCambio={(estado) => onCambio({ ...filtros, estado })}
-      />
-      <Selector
-        etiqueta="Objetivo"
-        className="w-44"
-        valor={filtros.objetivo}
-        opciones={OPCIONES_OBJETIVO}
-        onCambio={(v) => onCambio({ ...filtros, objetivo: v as FiltroObjetivoLinea })}
-      />
-      <div className="min-w-0 flex-1 basis-44">
-        <label htmlFor="buscar-lineas" className="mb-1.5 block text-xs font-medium text-texto-3">
-          Buscar
-        </label>
-        <input
-          id="buscar-lineas"
-          type="search"
-          value={filtros.texto}
-          onChange={(e) => onCambio({ ...filtros, texto: e.target.value })}
-          placeholder="Jugador, equipo, mercado o nota"
-          className="h-10 lg:h-8 w-full rounded-lg border border-borde bg-superficie px-2.5 text-base lg:text-sm text-texto placeholder:text-texto-3 hover:border-borde-fuerte"
-        />
-      </div>
-      <button
-        type="button"
-        onClick={onExportar}
-        className="inline-flex h-10 lg:h-8 items-center rounded-lg border border-borde-fuerte px-3 text-sm font-medium text-texto-2 transition-colors hover:border-acento hover:text-acento"
-      >
-        Exportar CSV
-      </button>
-    </div>
-  );
-}
-
-// ---------- Lista y tarjetas -------------------------------------------------------------------
-
-interface PropsLista {
-  lineas: LineaSeguida[];
-  total: number;
-  modo: "partido" | "radar";
-  banca: BancaConfig;
-  todas: readonly LineaSeguida[];
-  ctx: { datos: RespuestaContexto | null; cargando: boolean };
-  onActualizar: (id: string, cambios: Parameters<ReturnType<typeof useLineasSeguidas>["actualizar"]>[1]) => void;
-  onEliminar: (id: string) => void;
-}
-
-function ListaLineas({ lineas, total, modo, onEliminar, ...resto }: PropsLista) {
-  const contenedor = useRef<HTMLDivElement>(null);
-  const [anuncio, setAnuncio] = useState("");
-  // Tras borrar, el foco pasa a la tarjeta siguiente (o anterior, o a la lista) y se anuncia.
-  // (ref, no estado: se aplica tras el render que ya no tiene la tarjeta borrada).
-  const enfocar = useRef<{ id: string | null } | null>(null);
-  useEffect(() => {
-    const pendiente = enfocar.current;
-    if (!pendiente) return;
-    enfocar.current = null;
-    const destino = pendiente.id ? document.getElementById(idAccionesLinea(pendiente.id)) : null;
-    (destino ?? contenedor.current)?.focus();
-  });
-
-  function eliminar(id: string) {
-    const i = lineas.findIndex((x) => x.client_id === id);
-    const vecina = lineas[i + 1] ?? lineas[i - 1] ?? null;
-    onEliminar(id);
-    setAnuncio("Línea eliminada.");
-    enfocar.current = { id: vecina?.client_id ?? null };
-  }
-
-  let cuerpo: React.ReactNode;
-  if (total === 0)
-    cuerpo = (
-      <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-texto-3">
-        {modo === "partido"
-          ? "No tienes líneas para partidos concretos. Usa «Partido próximo» en la calculadora."
-          : "Tu radar está vacío. Usa «Radar fijo» en la calculadora para vigilar una línea jornada a jornada."}
-      </p>
-    );
-  else if (lineas.length === 0) cuerpo = <p className="px-1 py-6 text-center text-sm text-texto-3">Ninguna línea coincide con los filtros.</p>;
-  else
-    cuerpo = (
-      <>
-        {modo === "radar" ? <LeyendaTira /> : null}
-        <ul className="space-y-3">
-          {lineas.map((l) => (
-            <TarjetaLinea key={l.client_id} l={l} modo={modo} onEliminar={eliminar} {...resto} />
-          ))}
-        </ul>
-      </>
-    );
-  return (
-    <div ref={contenedor} tabIndex={-1} role="group" aria-label="Líneas seguidas" className="space-y-3 outline-none">
-      <p role="status" className="sr-only">
-        {anuncio}
-      </p>
-      {cuerpo}
-    </div>
-  );
-}
-
-/** id del primer botón de acciones de una tarjeta (destino del foco tras borrar otra). */
-function idAccionesLinea(clientId: string): string {
-  return `acciones-${clientId}`;
-}
-
-function enlaceObjetivo(l: LineaSeguida): string | null {
-  const qs = new URLSearchParams({ mercado: l.mercado, linea: String(l.linea), lado: l.lado }).toString();
-  if (l.tipo_objetivo === "jugador" && l.jugador_id) return `/jugador/${l.jugador_id}?${qs}`;
-  if (l.tipo_objetivo === "equipo" && l.equipo_id) return `/equipo/${l.equipo_id}?${qs}`;
-  if (l.partido_id) return `/partido/${l.partido_id}`;
-  return null;
-}
-
-function sujeto(l: LineaSeguida): string {
-  return (l.contexto?.titulo ?? "").split(" · ")[0] || etiquetaMercado(l.tipo_objetivo, l.mercado);
-}
-
-const CHIP_ESTADO = {
-  pendiente: { texto: "Pendiente", tono: "neutro" },
-  verde: { texto: "✓ Verde", tono: "verde" },
-  rojo: { texto: "✗ Roja", tono: "rojo" },
-  anulada: { texto: "Anulada", tono: "aviso" },
-} as const;
-
-function TarjetaLinea({
-  l,
-  modo,
-  banca,
-  todas,
-  ctx,
-  onActualizar,
-  onEliminar,
-}: Omit<PropsLista, "lineas" | "total"> & { l: LineaSeguida }) {
-  const [editando, setEditando] = useState(false);
-  const [confirmar, setConfirmar] = useState(false);
-  const vivo: ContextoLineaVivo | null = ctx.datos?.lineas[l.client_id] ?? null;
-  const unidad = valorUnidadEur(banca);
-  const href = enlaceObjetivo(l);
-  const mercadoTxt = `${etiquetaMercado(l.tipo_objetivo, l.mercado)} · ${formatLineaMercado(l.mercado, l.linea, l.lado)}`;
-  const eur = stakeEurLinea(l, unidad);
-  const b = beneficioLinea(l, unidad);
-  const chip = CHIP_ESTADO[l.estado];
-  const p = vivo?.partido ?? null;
-  const ahoraIso = ctx.datos?.ahora ?? l.actualizado_en;
-
-  let estadoPartido: string | null = null;
-  if (l.estado === "pendiente" && modo === "partido" && p) {
-    if (p.estado === "cancelado") estadoPartido = "Cancelado";
-    else if (p.stats_completas) estadoPartido = "Resolviendo…";
-    else if (p.empezado) estadoPartido = p.estado === "finalizado" ? "Esperando estadísticas" : "En juego";
-  }
-
-  return (
-    <Tarjeta as="li" className={cx("p-4", l.estado === "verde" && "border-verde/30", l.estado === "rojo" && "border-rojo/30")}>
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-        <div className="min-w-0 flex-1 basis-60">
-          <div className="flex flex-wrap items-center gap-2">
-            <Insignia tono={chip.tono}>{chip.texto}</Insignia>
-            {estadoPartido ? <Insignia tono="info">{estadoPartido}</Insignia> : null}
-            {href ? (
-              <Link href={href} className="min-w-0 truncate text-sm font-semibold text-texto hover:text-acento">
-                {sujeto(l)}
-              </Link>
-            ) : (
-              <span className="truncate text-sm font-semibold text-texto">{sujeto(l)}</span>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-texto-2">{mercadoTxt}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {confirmar ? (
-            <>
-              <span className="text-xs text-texto-2">¿Eliminar?</span>
-              <button
-                type="button"
-                onClick={() => onEliminar(l.client_id)}
-                className="h-10 lg:h-8 rounded-lg bg-rojo/15 px-2.5 text-xs font-semibold text-rojo ring-1 ring-rojo/40 ring-inset hover:bg-rojo/25"
-              >
-                Sí, eliminar
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmar(false)}
-                className="h-10 lg:h-8 rounded-lg px-2.5 text-xs font-medium text-texto-2 hover:text-texto"
-              >
-                No
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                id={idAccionesLinea(l.client_id)}
-                aria-expanded={editando}
-                onClick={() => setEditando((v) => !v)}
-                className="h-10 lg:h-8 rounded-lg border border-borde px-2.5 text-xs font-medium text-texto-2 hover:border-borde-fuerte hover:text-texto"
-              >
-                {editando ? "Cerrar" : "Editar"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmar(true)}
-                aria-label={`Eliminar ${sujeto(l)} · ${mercadoTxt}`}
-                className="h-10 lg:h-8 rounded-lg border border-borde px-2.5 text-xs font-medium text-texto-2 hover:border-rojo/50 hover:text-rojo"
-              >
-                Eliminar
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Partido / próximo partido + once */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-texto-2">
-        {p ? (
-          <Link href={`/partido/${p.id}`} className="inline-flex min-w-0 items-center gap-1.5 hover:text-acento">
-            {modo === "radar" ? <span className="text-texto-3">Próximo:</span> : null}
-            <span className="truncate font-medium text-texto">
-              {p.local.nombre}{" "}
-              {p.goles_local !== null && p.goles_visitante !== null && p.empezado ? `${p.goles_local}–${p.goles_visitante}` : "–"}{" "}
-              {p.visitante.nombre}
-            </span>
-          </Link>
-        ) : ctx.cargando ? (
-          <span className="inline-block h-3 w-40 animate-pulse rounded bg-superficie-3" aria-hidden="true" />
-        ) : (
-          <span className="text-texto-3">
-            {l.contexto?.subtitulo && modo === "partido" ? l.contexto.subtitulo : "Sin próximo partido programado"}
-          </span>
-        )}
-        {(p?.fecha_utc ?? (modo === "partido" ? l.contexto?.fecha_utc : null)) ? (
-          <span className="num text-texto-3">
-            {etiquetaDia(fechaMadrid((p?.fecha_utc ?? l.contexto?.fecha_utc)!), ahoraIso)} ·{" "}
-            {formatHora((p?.fecha_utc ?? l.contexto?.fecha_utc)!)}
-            {p ? ` · ${p.liga}${p.jornada ? ` J${p.jornada}` : ""}` : ""}
-          </span>
-        ) : null}
-        {vivo?.once ? (
-          <span title={ETIQUETA_ONCE[vivo.once].ayuda}>
-            <Insignia tono={ETIQUETA_ONCE[vivo.once].tono}>{ETIQUETA_ONCE[vivo.once].texto}</Insignia>
-          </span>
-        ) : null}
-      </div>
-
-      {modo === "radar" ? <BloqueRadar l={l} vivo={vivo} cargando={ctx.cargando} equipos={ctx.datos?.equipos ?? {}} /> : null}
-
-      {/* Cifras */}
-      <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2 border-t border-borde/60 pt-3 sm:grid-cols-6">
-        <Cifra etiqueta="p modelo" valor={formatPct(l.p_modelo, 1)} />
-        <Cifra etiqueta="Cuota" valor={l.cuota_manual ? formatCuota(l.cuota_manual) : "—"} />
-        <Cifra
-          etiqueta="EV"
-          valor={formatEV(l.ev_calculado)}
-          tono={
-            l.ev_calculado === null
-              ? undefined
-              : l.ev_calculado >= banca.ev_minimo
-                ? "text-verde"
-                : l.ev_calculado > 0
-                  ? "text-aviso"
-                  : "text-rojo"
-          }
-        />
-        <Cifra
-          etiqueta="Stake"
-          valor={l.stake_u ? formatU(l.stake_u) : "—"}
-          detalle={eur !== null ? `${formatEur(eur)}${l.estado === "pendiente" ? "*" : ""}` : undefined}
-        />
-        {modo === "partido" ? (
-          <Cifra etiqueta="Valor real" valor={l.valor_real === null ? "—" : formatNumeroCompacto(l.valor_real, 1)} />
-        ) : (
-          <Cifra etiqueta="Seguida" valor={formatFechaCorta(l.creado_en)} />
-        )}
-        <Cifra
-          etiqueta="Beneficio"
-          valor={b ? `${b.u > 0 ? "+" : b.u < 0 ? "−" : ""}${formatU(Math.abs(b.u))}` : "—"}
-          detalle={b ? `${b.eur > 0 ? "+" : b.eur < 0 ? "−" : ""}${formatEur(Math.abs(b.eur))}` : undefined}
-          tono={b ? (b.u > 0 ? "text-verde" : b.u < 0 ? "text-rojo" : undefined) : undefined}
-        />
-      </dl>
-      {l.estado === "pendiente" && eur !== null ? (
-        <p className="mt-1 text-[11px] text-texto-3">* € con tu unidad actual (1u = {formatEur(unidad)}).</p>
+      {sub ? (
+        <dd className="mt-0.5 truncate text-small text-t3" data-num>
+          {sub}
+        </dd>
       ) : null}
-      {!l.cuota_manual ? <p className="mt-1 text-[11px] text-texto-3">Sin cuota: sólo seguimiento, no cuenta para el yield.</p> : null}
-      {l.nota ? <p className="mt-2 rounded-lg bg-superficie-2 px-3 py-2 text-xs text-texto-2">{l.nota}</p> : null}
-
-      {editando ? (
-        <EditorLinea
-          l={l}
-          banca={banca}
-          todas={todas}
-          onGuardar={(c) => {
-            onActualizar(l.client_id, c);
-            setEditando(false);
-          }}
-        />
-      ) : null}
-    </Tarjeta>
-  );
-}
-
-function Cifra({ etiqueta, valor, detalle, tono }: { etiqueta: string; valor: string; detalle?: string; tono?: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[11px] text-texto-3">{etiqueta}</dt>
-      <dd className={cx("num truncate text-sm font-semibold", tono ?? "text-texto")}>{valor}</dd>
-      {detalle ? <dd className="num truncate text-[11px] text-texto-3">{detalle}</dd> : null}
     </div>
-  );
-}
-
-function BloqueRadar({
-  l,
-  vivo,
-  cargando,
-  equipos,
-}: {
-  l: LineaSeguida;
-  vivo: ContextoLineaVivo | null;
-  cargando: boolean;
-  equipos: RespuestaContexto["equipos"];
-}) {
-  if (!vivo) return cargando ? <div className="mt-3 h-[84px] animate-pulse rounded-lg bg-superficie-2" aria-hidden="true" /> : null;
-  const h = vivo.hit;
-  return (
-    <div className="mt-3 grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center">
-      <div>
-        <p className="text-[11px] text-texto-3">Hit rate temporada{vivo.temporada ? ` ${vivo.temporada.replace("-", "/")}` : ""}</p>
-        <p className="num text-xl leading-tight font-semibold text-texto">
-          {formatPct(h?.tasa ?? null, 0)}{" "}
-          <span className="text-xs font-normal text-texto-3">{h ? formatRecord(h.aciertos, h.total) : ""}</span>
-        </p>
-      </div>
-      <div className="max-w-sm">
-        <p className="mb-1 text-[11px] text-texto-3">Últimos 5</p>
-        {vivo.ultimos5.length ? (
-          <TiraPartidos
-            items={vivo.ultimos5}
-            equipos={equipos}
-            huecos={5}
-            binario={l.mercado === "btts"}
-            descripcion={`${etiquetaMercado(l.tipo_objetivo, l.mercado)}, ${formatLineaMercado(l.mercado, l.linea, l.lado)}`}
-          />
-        ) : (
-          <p className="text-xs text-texto-3">Sin partidos esta temporada.</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ---------- Editor ------------------------------------------------------------------------------
-
-function EditorLinea({
-  l,
-  banca,
-  todas,
-  onGuardar,
-}: {
-  l: LineaSeguida;
-  banca: BancaConfig;
-  todas: readonly LineaSeguida[];
-  onGuardar: (c: {
-    cuota_manual: number | null;
-    ev_calculado: number | null;
-    stake_u: number | null;
-    stake_eur: number | null;
-    nota: string | null;
-  }) => void;
-}) {
-  const [cuotaTxt, setCuotaTxt] = useState(l.cuota_manual ? formatCuota(l.cuota_manual) : "");
-  const [stakeTxt, setStakeTxt] = useState(l.stake_u !== null ? formatNumeroCompacto(l.stake_u, 2) : "");
-  // Mientras el usuario no toque el stake, sigue al recomendado al cambiar la cuota.
-  const [stakeTocado, setStakeTocado] = useState(false);
-  const [nota, setNota] = useState(l.nota ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const unidad = valorUnidadEur(banca);
-  // Push de líneas enteras (se devuelve el stake): EV = p·cuota + q − 1, como la calculadora.
-  const pPush = pushLineaGuardada(l);
-  // Stake recomendado con la banca actual (sin contar esta línea en el consumo de hoy).
-  const otras = todas.filter((x) => x.client_id !== l.client_id);
-  const valorCon = (c: number | null) =>
-    c !== null && l.p_modelo !== null
-      ? calcularValor({ p: l.p_modelo, pPush, cuota: c, mercado: l.mercado, config: banca, stakeHoyU: stakeHoyU(otras) })
-      : null;
-
-  const cuota = cuotaTxt.trim() ? parseCuota(cuotaTxt) : null;
-  const cuotaInvalida = cuotaTxt.trim() !== "" && cuota === null;
-  const stake = stakeTxt.trim() ? parseDecimal(stakeTxt) : null;
-  const stakeInvalido = stakeTxt.trim() !== "" && (stake === null || stake < 0 || stake > 100);
-  const ev = cuota !== null && l.p_modelo !== null ? calcularEV(l.p_modelo, cuota, pPush) : null;
-  const rec = valorCon(cuota)?.stake ?? null;
-  /** El stake escrito no cuadra con la cuota: por encima del recomendado o EV bajo tu mínimo. */
-  const stakeDesajustado =
-    cuota !== null && stake !== null && stake > 0 && rec !== null && (stake > rec.u + 1e-9 || (ev !== null && ev < banca.ev_minimo));
-
-  function cambiarCuota(texto: string) {
-    setCuotaTxt(texto);
-    setError(null);
-    if (stakeTocado) return;
-    const nueva = texto.trim() ? parseCuota(texto) : null;
-    const r = valorCon(nueva)?.stake;
-    if (nueva !== null && r) setStakeTxt(formatNumeroCompacto(r.u, 2));
-  }
-
-  function guardar(e: React.FormEvent) {
-    e.preventDefault();
-    if (cuotaInvalida || stakeInvalido) return;
-    const u = cuota !== null ? stake : null;
-    const cambios = {
-      cuota_manual: cuota !== null ? Math.round(cuota * 100) / 100 : null,
-      ev_calculado: ev !== null ? Math.round(ev * 10000) / 10000 : null,
-      stake_u: u !== null ? Math.round(u * 100) / 100 : null,
-      stake_eur: u !== null ? Math.round(u * unidad * 100) / 100 : null,
-      nota: nota.trim() || null,
-    };
-    // Mismos límites que las columnas de la tabla (si no, la sincronización fallaría siempre).
-    const errores = validarLinea({ ...l, ...cambios });
-    if (errores.length) {
-      setError(errores.join(" "));
-      return;
-    }
-    onGuardar(cambios);
-  }
-
-  const idBase = `ed-${l.client_id}`;
-  return (
-    <form onSubmit={guardar} className="mt-3 space-y-3 rounded-lg border border-borde bg-superficie-2 p-3" aria-label="Editar línea">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div>
-          <label htmlFor={`${idBase}-cuota`} className="mb-1 block text-xs font-medium text-texto-3">
-            Cuota
-          </label>
-          <input
-            id={`${idBase}-cuota`}
-            inputMode="decimal"
-            value={cuotaTxt}
-            onChange={(e) => cambiarCuota(e.target.value)}
-            placeholder="p. ej. 1,96"
-            aria-invalid={cuotaInvalida}
-            className={cx(
-              "num h-10 lg:h-9 w-full rounded-lg border bg-superficie px-2.5 text-base lg:text-sm text-texto",
-              cuotaInvalida ? "border-rojo" : "border-borde",
-            )}
-          />
-          <p className="num mt-1 text-[11px] text-texto-3">
-            {cuotaInvalida ? <span className="text-rojo">Cuota no válida (entre 1 y 1000).</span> : <>EV con esta cuota: {formatEV(ev)}</>}
-          </p>
-        </div>
-        <div>
-          <label htmlFor={`${idBase}-stake`} className="mb-1 block text-xs font-medium text-texto-3">
-            Stake (u)
-          </label>
-          <input
-            id={`${idBase}-stake`}
-            inputMode="decimal"
-            value={stakeTxt}
-            onChange={(e) => {
-              setStakeTxt(e.target.value);
-              setStakeTocado(true);
-              setError(null);
-            }}
-            placeholder="0,5"
-            aria-invalid={stakeInvalido}
-            aria-describedby={`${idBase}-stake-ayuda`}
-            disabled={cuota === null}
-            className={cx(
-              "num h-10 lg:h-9 w-full rounded-lg border bg-superficie px-2.5 text-base lg:text-sm text-texto disabled:opacity-50",
-              stakeInvalido ? "border-rojo" : "border-borde",
-            )}
-          />
-          <p id={`${idBase}-stake-ayuda`} className="num mt-1 text-[11px] text-texto-3">
-            {stakeInvalido ? (
-              <span className="text-rojo">Stake entre 0 y 100u.</span>
-            ) : cuota === null ? (
-              "Sin cuota no hay stake."
-            ) : (
-              <>
-                = {formatEur((stake ?? 0) * unidad)}
-                {rec ? (
-                  <>
-                    {" · "}
-                    <button
-                      type="button"
-                      className="-my-3 inline-flex min-h-10 items-center font-medium text-acento hover:underline lg:my-0 lg:min-h-0"
-                      onClick={() => {
-                        setStakeTxt(formatNumeroCompacto(rec.u, 2));
-                        setStakeTocado(false);
-                      }}
-                    >
-                      Usar recomendado {formatU(rec.u)}
-                    </button>
-                  </>
-                ) : null}
-                {stakeDesajustado ? (
-                  <span className="mt-0.5 block text-aviso">
-                    {ev !== null && ev < banca.ev_minimo
-                      ? `Con esta cuota el EV (${formatEV(ev)}) está por debajo de tu mínimo: el recomendado es ${formatU(rec?.u ?? 0)}.`
-                      : `Stake por encima del recomendado (${formatU(rec?.u ?? 0)}) para esta cuota.`}
-                  </span>
-                ) : null}
-              </>
-            )}
-          </p>
-        </div>
-        <div>
-          <label htmlFor={`${idBase}-nota`} className="mb-1 block text-xs font-medium text-texto-3">
-            Nota
-          </label>
-          <input
-            id={`${idBase}-nota`}
-            value={nota}
-            maxLength={280}
-            onChange={(e) => setNota(e.target.value)}
-            className="h-10 lg:h-9 w-full rounded-lg border border-borde bg-superficie px-2.5 text-base lg:text-sm text-texto"
-          />
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <button
-          type="submit"
-          disabled={cuotaInvalida || stakeInvalido}
-          className="h-10 lg:h-9 rounded-lg bg-acento px-3 text-sm font-semibold text-fondo hover:bg-acento-fuerte disabled:opacity-50"
-        >
-          Guardar cambios
-        </button>
-        <p className="text-[11px] text-texto-3">El € se recalcula con tu unidad actual.</p>
-      </div>
-      {error ? (
-        <p role="alert" className="text-xs text-rojo">
-          {error}
-        </p>
-      ) : null}
-    </form>
   );
 }

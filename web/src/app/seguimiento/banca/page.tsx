@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { metaPagina } from "@/lib/sitio";
 import { BancaFormulario } from "@/components/seguimiento/BancaFormulario";
-import { CabeceraPagina } from "@/components/ui/basicos";
+import { Boton, CabeceraPagina } from "@/components/ui";
+import { IconoSeguimiento } from "@/components/ui/Iconos";
 
 export const metadata: Metadata = metaPagina({
   titulo: "Mi Banca y Reglas",
@@ -12,12 +13,17 @@ export const metadata: Metadata = metaPagina({
 
 export default function BancaPage() {
   return (
-    <>
+    <div className="mx-auto max-w-5xl">
       <CabeceraPagina
         titulo="Mi Banca y Reglas"
-        subtitulo="Bank, unidad, tope diario, tramos de stake por EV y filtros anti-sesgo. Se guardan en este dispositivo."
+        subtitulo="Se guardan al momento en este dispositivo y las usan todas las calculadoras."
+        acciones={
+          <Boton variante="fantasma" tamano="sm" href="/seguimiento" icono={<IconoSeguimiento />}>
+            Seguimiento
+          </Boton>
+        }
       />
       <BancaFormulario />
-    </>
+    </div>
   );
 }

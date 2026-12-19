@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { cx } from "@/components/ui/basicos";
+import { cx } from "@/components/ui";
+import { IconoUsuario } from "@/components/ui/Iconos";
 import { useEstadoCuenta } from "./PanelCuenta";
 
 /** Acceso a /cuenta en la cabecera (sólo con Supabase configurado), con un punto de estado. */
@@ -16,18 +17,15 @@ export function BotonCuenta() {
       href="/cuenta"
       aria-label={etiqueta}
       title={etiqueta}
-      className="relative flex size-10 lg:size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-texto-2 transition-colors hover:border-borde-fuerte hover:text-texto"
+      className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-ctl text-t2 transition-colors duration-120 hover:bg-s3 hover:text-t1 lg:size-9"
     >
-      <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true">
-        <circle cx="12" cy="8.5" r="3.5" />
-        <path d="M5 20a7 7 0 0 1 14 0" />
-      </svg>
+      <IconoUsuario width={20} height={20} />
       {conSesion ? (
         <span
           aria-hidden="true"
           className={cx(
-            "absolute -right-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-fondo",
-            e.fase === "error" ? "bg-rojo" : e.fase === "sincronizando" ? "bg-info" : "bg-acento",
+            "absolute top-2 right-2 size-2 rounded-full ring-2 ring-bg lg:top-1 lg:right-1",
+            e.fase === "error" ? "bg-neg-fill" : e.fase === "sincronizando" ? "bg-info" : "bg-pos-fill",
           )}
         />
       ) : null}

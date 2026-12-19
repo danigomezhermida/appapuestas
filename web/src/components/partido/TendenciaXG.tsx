@@ -9,16 +9,17 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import type { EquipoMini } from "@/lib/data/ficha";
 import { abreviaturaEquipo, formatFechaCorta, formatNumero } from "@/lib/format";
 import { mediaXG, type PuntoXG } from "@/lib/partido";
-import { Escudo } from "@/components/ui/basicos";
+import { Escudo } from "@/components/ui";
 
+/** Colores por token (siguen el tema claro/oscuro). */
 const C = {
-  xg: "#00a888",
-  xga: "#9887ef",
-  grid: "#1e2430",
-  eje: "#303948",
-  texto2: "#a6afbc",
-  texto3: "#808998",
-  superficie: "#11151b",
+  xg: "var(--c-serie-xg)",
+  xga: "var(--c-serie-xga)",
+  grid: "var(--c-line)",
+  eje: "var(--c-line-2)",
+  texto2: "var(--c-t2)",
+  texto3: "var(--c-t3)",
+  superficie: "var(--c-s1)",
 };
 
 interface Dato extends PuntoXG {
@@ -29,7 +30,7 @@ interface Dato extends PuntoXG {
 
 export function LeyendaXG() {
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-texto-2" aria-label="Leyenda">
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-t2" aria-label="Leyenda">
       <li className="flex items-center gap-1.5">
         <svg width="18" height="10" aria-hidden="true">
           <line x1="0" y1="5" x2="18" y2="5" stroke={C.xg} strokeWidth="2" />
@@ -53,7 +54,7 @@ export function TendenciaXG({
   puntos,
   equipos,
   techo,
-  alto = 180,
+  alto = 150,
 }: {
   equipo: EquipoMini;
   puntos: readonly PuntoXG[];
@@ -75,12 +76,17 @@ export function TendenciaXG({
   return (
     <figure className="min-w-0">
       <figcaption className="mb-2 flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-texto">
+        <span className="flex min-w-0 items-center gap-2 text-body font-medium text-t1">
           <Escudo nombre={equipo.nombre} id={equipo.id} url={equipo.escudo_url} size={20} />
           <span className="truncate">{equipo.nombre}</span>
         </span>
-        <span className="num shrink-0 text-xs text-texto-3">
-          xG {formatNumero(medias.xg, 2)} · xGA {formatNumero(medias.xga, 2)}
+        <span data-num className="flex shrink-0 items-baseline gap-2 text-small text-t3">
+          <span>
+            xG <span className="font-medium text-pos">{formatNumero(medias.xg, 2)}</span>
+          </span>
+          <span>
+            xGA <span className="font-medium text-neg">{formatNumero(medias.xga, 2)}</span>
+          </span>
         </span>
       </figcaption>
       {datos.length ? (
@@ -99,10 +105,10 @@ export function TendenciaXG({
                   if (!d) return <g />;
                   return (
                     <g transform={`translate(${props.x},${props.y})`}>
-                      <text dy={11} textAnchor="middle" fill={C.texto2} fontSize={9} fontWeight={500}>
+                      <text dy={11} textAnchor="middle" fill={C.texto2} fontSize={10} fontWeight={500}>
                         {d.rivalCorto}
                       </text>
-                      <text dy={22} textAnchor="middle" fill={C.texto3} fontSize={9}>
+                      <text dy={22} textAnchor="middle" fill={C.texto3} fontSize={10}>
                         {d.es_local ? "L" : "V"}
                       </text>
                     </g>
@@ -114,7 +120,7 @@ export function TendenciaXG({
                 tickCount={4}
                 allowDecimals
                 tickFormatter={(v: number) => formatNumero(v, v % 1 === 0 ? 0 : 1)}
-                tick={{ fill: C.texto3, fontSize: 10 }}
+                tick={{ fill: C.texto3, fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
                 width={28}
@@ -126,16 +132,16 @@ export function TendenciaXG({
                   const d = active && payload?.length ? (payload[0].payload as Dato) : null;
                   if (!d) return null;
                   return (
-                    <div className="rounded-lg border border-borde-fuerte bg-superficie-2/95 px-3 py-2 text-xs shadow-lg backdrop-blur">
-                      <p className="font-semibold text-texto">
+                    <div className="rounded-ctl px-3 py-2 text-small capa-flotante">
+                      <p className="font-semibold text-t1">
                         {d.es_local ? "vs" : "en"} {d.rival}
                       </p>
-                      <p className="text-texto-3 first-letter:uppercase">
+                      <p className="text-t3 first-letter:uppercase">
                         {formatFechaCorta(d.fecha_utc)} · {d.es_local ? "Local" : "Visitante"} · {d.goles ?? "–"}–{d.goles_encajados ?? "–"}
                       </p>
-                      <p className="num mt-1 text-texto-2">
-                        xG <span className="font-semibold text-texto">{formatNumero(d.xg, 2)}</span> · xGA{" "}
-                        <span className="font-semibold text-texto">{formatNumero(d.xga, 2)}</span>
+                      <p data-num className="mt-1 text-t2">
+                        xG <span className="font-semibold text-t1">{formatNumero(d.xg, 2)}</span> · xGA{" "}
+                        <span className="font-semibold text-t1">{formatNumero(d.xga, 2)}</span>
                       </p>
                     </div>
                   );
@@ -146,7 +152,7 @@ export function TendenciaXG({
                 name="xG"
                 type="linear"
                 stroke={C.xg}
-                strokeWidth={2}
+                strokeWidth={1.75}
                 dot={{ r: 3, fill: C.xg, stroke: C.superficie, strokeWidth: 2 }}
                 activeDot={{ r: 5, fill: C.xg, stroke: C.superficie, strokeWidth: 2 }}
                 connectNulls
@@ -157,7 +163,7 @@ export function TendenciaXG({
                 name="xGA"
                 type="linear"
                 stroke={C.xga}
-                strokeWidth={2}
+                strokeWidth={1.75}
                 strokeDasharray="5 4"
                 dot={(props: { cx?: number; cy?: number; index?: number }) =>
                   typeof props.cx === "number" && typeof props.cy === "number" ? (
@@ -184,13 +190,13 @@ export function TendenciaXG({
         </div>
       ) : (
         <div
-          className="flex items-center justify-center rounded-lg border border-dashed border-borde text-sm text-texto-3"
+          className="flex items-center justify-center rounded-ctl border border-dashed border-line-2 text-body text-t3"
           style={{ height: alto }}
         >
           Sin partidos esta temporada.
         </div>
       )}
-      <p className="mt-1.5 text-xs text-texto-3">
+      <p className="mt-1.5 text-small text-t3">
         {datos.length ? `Últimos ${datos.length}: xG por encima de su xGA en ${encima} de ${datos.length} partidos.` : "Sin datos de xG."}
       </p>
     </figure>

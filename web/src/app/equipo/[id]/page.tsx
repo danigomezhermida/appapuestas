@@ -2,16 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Badge, Panel } from "@/components/ui";
 import { EsqueletoEquipo } from "@/components/ui/esqueletos";
 import { FichaEquipoInteractiva } from "@/components/equipo/FichaEquipoInteractiva";
-import { cx, Escudo, Insignia, Tarjeta } from "@/components/ui/basicos";
+import { CabeceraFicha } from "@/components/jugador/CabeceraFicha";
+import { cx, Escudo } from "@/components/ui/basicos";
+import { IconoChevron } from "@/components/ui/Iconos";
 import { fichaEquipoCacheada } from "@/lib/data/cache";
-import { fechaMadrid } from "@/lib/fechas";
 import type { DatosEquipo } from "@/lib/data/equipo";
 import { idValido } from "@/lib/ids";
 import { metaPagina } from "@/lib/sitio";
 import { parsearFiltrosEquipo, resultadoDe, tablaMedias, type FilaMedias, type Resultado } from "@/lib/equipo";
-import { etiquetaDia, formatFechaCorta, formatHora, formatNumero, formatPct, NOMBRE_POSICION } from "@/lib/format";
+import { formatFechaCorta, formatNumero, formatPct, NOMBRE_POSICION } from "@/lib/format";
 import { etiquetaTemporada } from "@/lib/temporada";
 import type { Jugador, Posicion } from "@/lib/types";
 
@@ -35,7 +37,6 @@ export default function EquipoPage({ params, searchParams }: PageProps<"/equipo/
   );
 }
 
-
 async function Ficha({
   params,
   searchParams,
@@ -51,77 +52,85 @@ async function Ficha({
   const filtros = parsearFiltrosEquipo(sp);
 
   return (
-    <div className="space-y-5">
-      <Cabecera d={d} ahora={d.ahora} />
-      <Medias d={d} />
-      <section aria-labelledby="titulo-mercados" className="space-y-3">
-        <h2 id="titulo-mercados" className="text-base font-semibold text-texto">
-          Mercados de equipo
-        </h2>
-        <FichaEquipoInteractiva
-          inicial={filtros}
-          datos={{
-            equipo: d.equipo,
-            temporadaActual: d.temporadaActual,
-            temporadaAnterior: d.temporadaAnterior,
-            filas: d.filas,
-            ligaMedias: d.ligaMedias,
-            temporadaVistas: d.temporadaVistas,
-            proximo: d.proximo,
-            equipos: d.equipos,
-            tiposCompeticion: d.tiposCompeticion,
-          }}
-        />
-      </section>
-      <div className="grid items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
-        <UltimosPartidos d={d} />
-        <Plantilla jugadores={d.plantilla} />
+    <>
+      <Cabecera d={d} />
+      <FichaEquipoInteractiva
+        inicial={filtros}
+        datos={{
+          equipo: d.equipo,
+          temporadaActual: d.temporadaActual,
+          temporadaAnterior: d.temporadaAnterior,
+          filas: d.filas,
+          ligaMedias: d.ligaMedias,
+          temporadaVistas: d.temporadaVistas,
+          proximo: d.proximo,
+          equipos: d.equipos,
+          tiposCompeticion: d.tiposCompeticion,
+        }}
+      />
+      <div className="mt-3 grid items-start gap-3 lg:mt-4 lg:grid-cols-12 lg:gap-4">
+        <Medias d={d} className="lg:col-span-7" />
+        <div className="grid gap-3 lg:col-span-5 lg:gap-4">
+          <UltimosPartidos d={d} />
+          <Plantilla jugadores={d.plantilla} />
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-function Cabecera({ d, ahora }: { d: DatosEquipo; ahora: string }) {
+function Cabecera({ d }: { d: DatosEquipo }) {
+  const e = d.equipo;
   const p = d.proximo;
   return (
-    <Tarjeta as="div" className="p-4 sm:p-5">
-      <div className="flex flex-wrap items-center gap-4">
-        <Escudo nombre={d.equipo.nombre} id={d.equipo.id} url={d.equipo.escudo_url} size={48} />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold tracking-tight text-texto sm:text-2xl">{d.equipo.nombre}</h1>
-          <p className="mt-0.5 text-sm text-texto-2">
-            {d.liga ? d.liga.nombre : "Sin liga"} · Temporada {etiquetaTemporada(d.temporadaActual)}
-          </p>
-        </div>
-        <a
-          href="#plantilla"
-          className="inline-flex h-10 lg:h-9 basis-full items-center justify-center rounded-lg sm:basis-auto border border-borde-fuerte px-3 text-sm font-medium text-texto-2 transition-colors hover:border-acento hover:text-acento"
-        >
-          Ver plantilla ({d.plantilla.length})
-        </a>
-      </div>
-      {p ? (
-        <Link
-          href={`/partido/${p.partido_id}`}
-          className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-borde bg-superficie-2 px-3 py-2.5 transition-colors hover:border-acento/60"
-        >
-          <span className="text-xs font-medium tracking-wide text-texto-3 uppercase">Próximo partido</span>
-          <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-texto">
-            <Escudo nombre={p.rival.nombre} id={p.rival.id} url={p.rival.escudo_url} size={20} />
-            <span className="truncate">
-              {p.es_local ? "vs" : "en"} {p.rival.nombre}
-            </span>
+    <CabeceraFicha
+      nombre={e.nombre}
+      visual={
+        <>
+          <span className="lg:hidden">
+            <Escudo nombre={e.nombre} id={e.id} url={e.escudo_url} size={52} />
           </span>
-          <Insignia tono={p.es_local ? "info" : "neutro"}>{p.es_local ? "Casa" : "Fuera"}</Insignia>
-          <span className="num ml-auto text-sm text-texto-2">
-            {etiquetaDia(fechaMadrid(p.fecha_utc), ahora)} · {formatHora(p.fecha_utc)}
-            {p.jornada ? ` · J${p.jornada}` : ""}
+          <span className="hidden lg:inline-flex">
+            <Escudo nombre={e.nombre} id={e.id} url={e.escudo_url} size={64} />
           </span>
-        </Link>
-      ) : (
-        <p className="mt-4 text-sm text-texto-3">Sin próximo partido de liga programado.</p>
-      )}
-    </Tarjeta>
+        </>
+      }
+      visualCompacto={<Escudo nombre={e.nombre} id={e.id} url={e.escudo_url} size={28} />}
+      meta={
+        <>
+          <span>{d.liga ? d.liga.nombre : "Sin liga"}</span>
+          <span aria-hidden="true" className="text-t3">
+            ·
+          </span>
+          <span className="text-t3 tabular-nums">{etiquetaTemporada(d.temporadaActual)}</span>
+          <span aria-hidden="true" className="text-t3">
+            ·
+          </span>
+          <a href="#plantilla" className="-my-2 inline-flex min-h-11 items-center font-medium text-t1 transition-colors hover:text-pos lg:my-0 lg:min-h-0">
+            Plantilla <span className="ml-1 text-t3 tabular-nums">{d.plantilla.length}</span>
+          </a>
+        </>
+      }
+      proximo={
+        p
+          ? {
+              partido_id: p.partido_id,
+              rival: p.rival,
+              es_local: p.es_local,
+              fecha_utc: p.fecha_utc,
+              jornada: p.jornada,
+              badge: p.empezado ? <Badge variante="neg">En juego</Badge> : null,
+            }
+          : null
+      }
+      reciente={{
+        clave: `equipo-${e.id}`,
+        titulo: e.nombre,
+        detalle: d.liga?.nombre ?? "Equipo",
+        href: `/equipo/${e.id}`,
+        visual: { tipo: "equipo", id: e.id, nombre: e.nombre, escudo_url: e.escudo_url },
+      }}
+    />
   );
 }
 
@@ -130,68 +139,56 @@ function celda(v: number | null, f: FilaMedias) {
   return f.pct ? formatPct(v, 0) : formatNumero(v, f.decimales);
 }
 
-function Medias({ d }: { d: DatosEquipo }) {
+function Medias({ d, className }: { d: DatosEquipo; className?: string }) {
   const t = tablaMedias(d.temporadaVistas, d.ligaMedias);
   const hayDatos = t.partidos.total > 0;
   return (
-    <Tarjeta className="p-4">
-      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold text-texto">Medias por partido · {etiquetaTemporada(d.temporadaActual)}</h2>
-        <p className="num text-xs text-texto-3">
-          {t.partidos.total} PJ · {t.partidos.local} en casa · {t.partidos.visitante} fuera · solo liga
-        </p>
-      </header>
+    <Panel
+      titulo="Medias por partido"
+      subtitulo={
+        <span className="tabular-nums">
+          {etiquetaTemporada(d.temporadaActual)} · {t.partidos.total} PJ · {t.partidos.local} en casa · {t.partidos.visitante} fuera · solo liga
+        </span>
+      }
+      relleno={false}
+      className={className}
+    >
       {hayDatos ? (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-xs sm:text-sm">
-            <caption className="sr-only">
-              Medias por partido de {d.equipo.nombre} en total, en casa y fuera, comparadas con la media de la liga
-            </caption>
-            <thead>
-              <tr className="border-b border-borde text-xs text-texto-3">
-                <th scope="col" className="py-2 pr-2 sm:pr-3 text-left font-medium">
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-small">
+            <caption className="sr-only">Medias por partido de {d.equipo.nombre} en total, en casa y fuera, comparadas con la media de la liga</caption>
+            <thead className="bg-s2">
+              <tr className="border-y border-line text-label text-t3">
+                <th scope="col" className="py-2 pr-2 pl-4 text-left font-[550] lg:pl-5">
                   Métrica
                 </th>
-                <th scope="col" className="px-1.5 sm:px-2 py-2 text-right font-medium">
+                <th scope="col" className="px-2 py-2 text-right font-[550]">
                   Total
                 </th>
-                <th scope="col" className="px-1.5 sm:px-2 py-2 text-right font-medium">
+                <th scope="col" className="px-2 py-2 text-right font-[550]">
                   Casa
                 </th>
-                <th scope="col" className="px-1.5 sm:px-2 py-2 text-right font-medium">
+                <th scope="col" className="px-2 py-2 text-right font-[550]">
                   Fuera
                 </th>
-                <th scope="col" className="py-2 pl-1.5 sm:pl-2 text-right font-medium">
+                <th scope="col" className="py-2 pr-4 pl-2 text-right font-[550] lg:pr-5">
                   Liga
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line">
               {t.filas.map((f) => {
                 const max = Math.max(f.casa ?? -Infinity, f.fuera ?? -Infinity);
+                const fuerte = (v: number | null) => v !== null && v === max && f.casa !== f.fuera;
                 return (
-                  <tr key={f.clave} className="border-b border-borde/60 last:border-0">
-                    <th scope="row" className="py-1.5 pr-2 sm:pr-3 text-left font-normal text-texto-2">
+                  <tr key={f.clave}>
+                    <th scope="row" className="py-1.5 pr-2 pl-4 text-left font-normal text-t2 lg:pl-5">
                       {f.etiqueta}
                     </th>
-                    <td className="num px-1.5 sm:px-2 py-1.5 text-right font-semibold text-texto">{celda(f.total, f)}</td>
-                    <td
-                      className={cx(
-                        "num px-1.5 sm:px-2 py-1.5 text-right",
-                        f.casa !== null && f.casa === max && f.casa !== f.fuera ? "text-texto" : "text-texto-2",
-                      )}
-                    >
-                      {celda(f.casa, f)}
-                    </td>
-                    <td
-                      className={cx(
-                        "num px-1.5 sm:px-2 py-1.5 text-right",
-                        f.fuera !== null && f.fuera === max && f.casa !== f.fuera ? "text-texto" : "text-texto-2",
-                      )}
-                    >
-                      {celda(f.fuera, f)}
-                    </td>
-                    <td className="num py-1.5 pl-1.5 sm:pl-2 text-right text-texto-3">{celda(f.liga, f)}</td>
+                    <td className="px-2 py-1.5 text-right font-semibold text-t1">{celda(f.total, f)}</td>
+                    <td className={cx("px-2 py-1.5 text-right", fuerte(f.casa) ? "text-t1" : "text-t2")}>{celda(f.casa, f)}</td>
+                    <td className={cx("px-2 py-1.5 text-right", fuerte(f.fuera) ? "text-t1" : "text-t2")}>{celda(f.fuera, f)}</td>
+                    <td className="py-1.5 pr-4 pl-2 text-right text-t3 lg:pr-5">{celda(f.liga, f)}</td>
                   </tr>
                 );
               })}
@@ -199,24 +196,23 @@ function Medias({ d }: { d: DatosEquipo }) {
           </table>
         </div>
       ) : (
-        <p className="text-sm text-texto-3">Aún no hay partidos con estadísticas completas esta temporada.</p>
+        <p className="px-4 pt-3 text-small text-t3 lg:px-5">Aún no hay partidos con estadísticas completas esta temporada.</p>
       )}
-      <p className="mt-2 text-xs text-texto-3">«Liga» es la media por equipo y partido de la liga en la misma temporada.</p>
-    </Tarjeta>
+      <p className="border-t border-line px-4 py-3 text-small text-t3 lg:px-5">«Liga» es la media por equipo y partido de la liga en la misma temporada.</p>
+    </Panel>
   );
 }
 
-const TONO_RESULTADO: Record<Resultado, "verde" | "neutro" | "rojo"> = { G: "verde", E: "neutro", P: "rojo" };
+const VARIANTE_RESULTADO: Record<Resultado, "pos" | "suplente" | "neg"> = { G: "pos", E: "suplente", P: "neg" };
 const NOMBRE_RESULTADO: Record<Resultado, string> = { G: "Victoria", E: "Empate", P: "Derrota" };
 
 function UltimosPartidos({ d }: { d: DatosEquipo }) {
   return (
-    <Tarjeta className="p-4">
-      <h2 className="mb-3 text-base font-semibold text-texto">Últimos partidos</h2>
+    <Panel titulo="Últimos partidos" relleno={false}>
       {d.ultimos.length === 0 ? (
-        <p className="text-sm text-texto-3">Sin partidos jugados esta temporada.</p>
+        <p className="px-4 pt-3 pb-4 text-small text-t3 lg:px-5">Sin partidos jugados esta temporada.</p>
       ) : (
-        <ul className="divide-y divide-borde/60">
+        <ul className="mt-2 divide-y divide-line border-t border-line">
           {d.ultimos.map((p) => {
             const local = p.local_id === d.equipo.id;
             const rival = local ? p.visitante : p.local;
@@ -225,36 +221,32 @@ function UltimosPartidos({ d }: { d: DatosEquipo }) {
             const r = resultadoDe(gf, gc);
             return (
               <li key={p.id}>
-                <Link
-                  href={`/partido/${p.id}`}
-                  className="-mx-2 flex items-center gap-3 rounded-lg px-1.5 sm:px-2 py-2 transition-colors hover:bg-superficie-2"
-                >
+                <Link href={`/partido/${p.id}`} className="group flex min-h-12 items-center gap-3 px-4 py-2 transition-colors hover:bg-s2 lg:px-5">
                   {r ? (
-                    <span title={NOMBRE_RESULTADO[r]}>
-                      <Insignia tono={TONO_RESULTADO[r]} className="w-6 justify-center">
-                        {r}
-                        <span className="sr-only"> ({NOMBRE_RESULTADO[r]})</span>
-                      </Insignia>
-                    </span>
+                    <Badge variante={VARIANTE_RESULTADO[r]} title={NOMBRE_RESULTADO[r]} className="w-6 justify-center px-0">
+                      {r}
+                      <span className="sr-only"> ({NOMBRE_RESULTADO[r]})</span>
+                    </Badge>
                   ) : (
-                    <Insignia className="w-6 justify-center">–</Insignia>
+                    <Badge className="w-6 justify-center px-0">–</Badge>
                   )}
-                  <span className="num w-[4.5rem] shrink-0 text-xs whitespace-nowrap text-texto-3">{formatFechaCorta(p.fecha_utc)}</span>
-                  <span className="w-9 shrink-0 text-xs text-texto-3">{local ? "Casa" : "Fuera"}</span>
-                  <span className="flex min-w-0 flex-1 items-center gap-2 text-sm text-texto">
+                  <span className="w-16 shrink-0 text-small whitespace-nowrap text-t3 tabular-nums">{formatFechaCorta(p.fecha_utc)}</span>
+                  <span className="flex min-w-0 flex-1 items-center gap-2 text-body text-t1">
                     <Escudo nombre={rival.nombre} id={rival.id} url={rival.escudo_url} size={18} />
                     <span className="truncate">{rival.nombre}</span>
+                    <span className="shrink-0 text-small text-t3">{local ? "L" : "V"}</span>
                   </span>
-                  <span className="num shrink-0 text-sm font-semibold text-texto">
+                  <span className="shrink-0 text-data-md text-t1">
                     {gf ?? "–"}–{gc ?? "–"}
                   </span>
+                  <IconoChevron width={14} height={14} className="shrink-0 text-t3 group-hover:text-t1" aria-hidden="true" />
                 </Link>
               </li>
             );
           })}
         </ul>
       )}
-    </Tarjeta>
+    </Panel>
   );
 }
 
@@ -262,36 +254,31 @@ const ORDEN_POSICION: Posicion[] = ["POR", "DEF", "MED", "DEL"];
 
 function Plantilla({ jugadores }: { jugadores: Jugador[] }) {
   const grupos = ORDEN_POSICION.map((pos) => ({
-    pos,
+    pos: pos as Posicion | null,
     lista: jugadores.filter((j) => j.posicion === pos).sort((a, b) => (a.dorsal ?? 999) - (b.dorsal ?? 999)),
   }));
   const sinPos = jugadores.filter((j) => !j.posicion || !ORDEN_POSICION.includes(j.posicion));
-  if (sinPos.length) grupos.push({ pos: null as unknown as Posicion, lista: sinPos });
+  if (sinPos.length) grupos.push({ pos: null, lista: sinPos });
   return (
-    <section id="plantilla" aria-labelledby="titulo-plantilla" className="scroll-mt-20 rounded-xl border border-borde bg-superficie p-4">
-      <h2 id="titulo-plantilla" className="mb-3 text-base font-semibold text-texto">
-        Plantilla <span className="num text-sm font-normal text-texto-3">({jugadores.length})</span>
-      </h2>
+    <Panel id="plantilla" titulo={`Plantilla · ${jugadores.length}`} className="scroll-mt-[calc(var(--alto-cabecera)+72px)] lg:scroll-mt-8">
       {jugadores.length === 0 ? (
-        <p className="text-sm text-texto-3">Sin jugadores registrados.</p>
+        <p className="text-small text-t3">Sin jugadores registrados.</p>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {grupos
             .filter((g) => g.lista.length > 0)
             .map((g) => (
               <div key={g.pos ?? "otros"}>
-                <h3 className="mb-1 text-xs font-medium tracking-wide text-texto-3 uppercase">
-                  {g.pos ? NOMBRE_POSICION[g.pos] : "Sin posición"}
-                </h3>
+                <h3 className="mb-1 text-label text-t3">{g.pos ? NOMBRE_POSICION[g.pos] : "Sin posición"}</h3>
                 <ul className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
                   {g.lista.map((j) => (
                     <li key={j.id}>
                       <Link
                         href={`/jugador/${j.id}`}
-                        className="-mx-2 flex min-h-10 items-center gap-2 rounded-md px-1.5 py-1.5 text-sm transition-colors hover:bg-superficie-2 sm:px-2 lg:min-h-0"
+                        className="-mx-2 flex min-h-11 items-center gap-2.5 rounded-ctl px-2 text-body transition-colors hover:bg-s2 lg:min-h-9"
                       >
-                        <span className="num w-6 text-right text-xs text-texto-3">{j.dorsal ?? ""}</span>
-                        <span className="truncate text-texto-2">{j.nombre}</span>
+                        <span className="w-6 text-right text-small text-t3 tabular-nums">{j.dorsal ?? ""}</span>
+                        <span className="truncate text-t1">{j.nombre}</span>
                       </Link>
                     </li>
                   ))}
@@ -300,6 +287,6 @@ function Plantilla({ jugadores }: { jugadores: Jugador[] }) {
             ))}
         </div>
       )}
-    </section>
+    </Panel>
   );
 }

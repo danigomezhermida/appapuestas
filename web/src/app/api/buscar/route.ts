@@ -1,13 +1,16 @@
 import type { NextRequest } from "next/server";
-import { compactarBusqueda } from "@/lib/busqueda";
-import { busquedaCacheada } from "@/lib/data/cache";
+import { fechaMadrid } from "@/lib/fechas";
+import { buscarTodo } from "./catalogo";
 
+/**
+ * Búsqueda global: jugadores, equipos, partidos (hoy y próximos 7 días, por nombre de equipo)
+ * y árbitros. Coincidencia sin acentos ni mayúsculas.
+ */
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").slice(0, 80);
   try {
-    // Normalizar la clave de caché: mismas letras ⇒ misma entrada.
-    const r = await busquedaCacheada(q.trim().toLowerCase());
-    return Response.json(compactarBusqueda(r), { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } });
+    const r = await buscarTodo(q.trim().toLowerCase(), fechaMadrid(new Date()));
+    return Response.json(r, { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } });
   } catch {
     return Response.json({ error: "No se pudo completar la búsqueda." }, { status: 502 });
   }

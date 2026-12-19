@@ -4,11 +4,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EsqueletoArbitro } from "@/components/ui/esqueletos";
 import { ListaPartidosArbitro, MediasArbitro } from "@/components/arbitro/PanelArbitro";
-import { cx, Tarjeta } from "@/components/ui/basicos";
+import { Panel, Stat, cx } from "@/components/ui";
+import { IconoAviso, IconoSilbato } from "@/components/ui/Iconos";
 import { perfilArbitroCacheado } from "@/lib/data/cache";
 import { idValido } from "@/lib/ids";
 import { metaPagina } from "@/lib/sitio";
-import { formatNumero } from "@/lib/format";
+import { formatNumero, formatPct } from "@/lib/format";
 import { etiquetaTemporada } from "@/lib/temporada";
 
 export async function generateMetadata({ params }: PageProps<"/arbitro/[id]">): Promise<Metadata> {
@@ -44,22 +45,32 @@ async function Perfil({
   const perfil = await perfilArbitroCacheado(num, typeof sp.temporada === "string" ? sp.temporada : null);
   if (!perfil) notFound();
   const { arbitro, liga, actual, temporadas, temporada, datos, mediasLiga, partidos } = perfil;
-  const totalTarjetas = partidos.reduce((a, p) => a + p.amarillas + p.rojas, 0);
+  const totalAmarillas = partidos.reduce((a, p) => a + p.amarillas, 0);
+  const totalRojas = partidos.reduce((a, p) => a + p.rojas, 0);
   const totalPenaltis = partidos.reduce((a, p) => a + p.penaltis, 0);
   const conRoja = partidos.filter((p) => p.rojas > 0).length;
+  const anterior = temporada !== actual;
 
   return (
-    <>
-      <Tarjeta className="mb-4 p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-texto-3">Árbitro</p>
-            <h1 className="truncate text-xl font-semibold tracking-tight text-texto sm:text-2xl">{arbitro.nombre}</h1>
-            <p className="mt-0.5 text-sm text-texto-2">
-              {[arbitro.pais, liga?.nombre].filter(Boolean).join(" · ") || "Sin partidos registrados"}
-            </p>
+    <div className="space-y-4 lg:space-y-5">
+      <header className="rounded-panel border border-line bg-s1 p-4 shadow-xs lg:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3 lg:gap-4">
+            <span
+              aria-hidden="true"
+              className="flex size-12 shrink-0 items-center justify-center rounded-full border border-line bg-s2 text-t2 lg:size-14"
+            >
+              <IconoSilbato width={24} height={24} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-label text-t3">Árbitro</p>
+              <h1 className="truncate text-title text-t1 lg:text-display">{arbitro.nombre}</h1>
+              <p className="mt-0.5 truncate text-small text-t2">
+                {[arbitro.pais, liga?.nombre].filter(Boolean).join(" · ") || "Sin partidos registrados"}
+              </p>
+            </div>
           </div>
-          <nav aria-label="Temporada" className="flex w-fit gap-1 rounded-lg border border-borde bg-superficie p-0.5">
+          <nav aria-label="Temporada" className="flex w-full rounded-ctl bg-s3 p-0.5 sm:w-auto">
             {temporadas.map((t) => {
               const activa = t === temporada;
               return (
@@ -70,53 +81,57 @@ async function Perfil({
                   replace
                   scroll={false}
                   className={cx(
-                    "flex h-10 lg:h-7 items-center rounded-md px-2.5 text-xs font-medium transition-colors",
-                    activa ? "bg-superficie-3 text-texto shadow-sm" : "text-texto-2 hover:text-texto",
+                    "flex h-10 flex-1 items-center justify-center rounded-[5px] border px-3 text-small font-medium whitespace-nowrap transition-colors duration-120 sm:flex-none lg:h-8",
+                    activa ? "border-line-2 bg-s1 text-t1 shadow-xs" : "border-transparent text-t2 hover:text-t1",
                   )}
                 >
-                  {t === actual ? `Actual (${etiquetaTemporada(t)})` : `Anterior (${etiquetaTemporada(t)})`}
+                  <span data-num>
+                    {t === actual ? "Actual" : "Anterior"} · {etiquetaTemporada(t)}
+                  </span>
                 </Link>
               );
             })}
           </nav>
         </div>
-        {temporada !== actual ? (
-          <p className="mt-3 rounded-lg border border-aviso/30 bg-aviso/10 px-3 py-2 text-xs text-aviso">
-            Estás viendo la <strong className="font-semibold">temporada anterior ({etiquetaTemporada(temporada)})</strong>; no se mezcla con
-            la actual.
+        {anterior ? (
+          <p className="mt-4 flex items-center gap-2 rounded-ctl bg-warn-soft px-3 py-2 text-small text-warn">
+            <IconoAviso width={16} height={16} className="shrink-0" />
+            <span>
+              Temporada {etiquetaTemporada(temporada)} (anterior). No se mezcla con la actual.
+            </span>
           </p>
         ) : null}
-      </Tarjeta>
+      </header>
 
-      <Tarjeta className="mb-4 p-4">
-        <h2 className="mb-3 text-sm font-semibold text-texto">Medias por partido vs la liga</h2>
-        <MediasArbitro temporada={temporada} datos={datos} liga={mediasLiga} ligaNombre={liga?.nombre} />
-        {partidos.length ? (
-          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-texto-3">
-            <div className="flex gap-1">
-              <dt>Tarjetas totales:</dt>
-              <dd className="num font-medium text-texto-2">{totalTarjetas}</dd>
-            </div>
-            <div className="flex gap-1">
-              <dt>Penaltis señalados:</dt>
-              <dd className="num font-medium text-texto-2">{totalPenaltis}</dd>
-            </div>
-            <div className="flex gap-1">
-              <dt>Partidos con roja:</dt>
-              <dd className="num font-medium text-texto-2">
-                {conRoja} ({formatNumero((conRoja / partidos.length) * 100, 0)} %)
-              </dd>
-            </div>
-          </dl>
-        ) : null}
-      </Tarjeta>
-
-      <Tarjeta className="p-4">
-        <h2 className="mb-2 text-sm font-semibold text-texto">
-          Partidos pitados · {etiquetaTemporada(temporada)} <span className="num font-normal text-texto-3">({partidos.length})</span>
-        </h2>
-        <ListaPartidosArbitro partidos={partidos} />
-      </Tarjeta>
-    </>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-5">
+        <div className="space-y-4 lg:space-y-5">
+          <Panel titulo="Medias vs la liga" subtitulo="Por partido, ambos equipos">
+            <MediasArbitro temporada={temporada} datos={datos} liga={mediasLiga} ligaNombre={liga?.nombre} />
+          </Panel>
+          {partidos.length ? (
+            <Panel titulo="Totales de la temporada">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 lg:grid-cols-2">
+                <Stat etiqueta="Amarillas" valor={totalAmarillas} tamano="lg" sub={`${partidos.length} PJ`} />
+                <Stat etiqueta="Rojas" valor={totalRojas} tamano="lg" sub={`En ${conRoja} partidos`} />
+                <Stat etiqueta="Penaltis" valor={totalPenaltis} tamano="lg" sub={`${formatNumero(totalPenaltis / partidos.length, 2)} por partido`} />
+                <Stat etiqueta="Partidos con roja" valor={formatPct(conRoja / partidos.length, 0)} tamano="lg" sub={`${conRoja} de ${partidos.length}`} />
+              </dl>
+            </Panel>
+          ) : null}
+        </div>
+        <Panel
+          titulo={
+            <>
+              Partidos pitados <span className="font-normal text-t3" data-num>· {etiquetaTemporada(temporada)} · {partidos.length}</span>
+            </>
+          }
+          subtitulo="Faltas, tarjetas y penaltis de ambos equipos; en negrita, por encima de la media de la liga"
+          relleno={false}
+          cuerpoClassName="px-4 pb-2 lg:px-5"
+        >
+          <ListaPartidosArbitro partidos={partidos} liga={mediasLiga} />
+        </Panel>
+      </div>
+    </div>
   );
 }

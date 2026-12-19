@@ -1,23 +1,31 @@
 "use client";
 
 /**
- * Parte interactiva de la ficha de equipo: gráfico por partido del mercado elegido con línea
- * móvil (− +), lado, ventana (U5/U10/Temporada/Temp. anterior) y condición (Todos/Casa/Fuera),
- * más la calculadora de valor del próximo partido (mercados de equipo y totales del partido).
+ * Parte interactiva de la ficha de equipo: mismos patrones que la ficha de jugador (DISENO §3.3)
+ * para mercados de equipo y totales del próximo partido. Pestañas de mercado → gráfico con línea
+ * móvil (− +, arrastre en PC) y filtros pegados → Racha vs Realidad; a la derecha (PC) o tras el
+ * gráfico (móvil) la calculadora de valor y el contexto del rival. Barra fija de valor en móvil.
  * Los filtros se reflejan en la URL con history.replaceState.
  */
 import { useMemo, useState } from "react";
+import { ColumnaLateral } from "@/components/jugador/ColumnaLateral";
 import { GraficoPartidos, LeyendaGrafico } from "@/components/jugador/GraficoPartidos";
-import { cx, Tarjeta } from "@/components/ui/basicos";
-import { Segmentado, StepperLinea } from "@/components/ui/controles";
+import { ChipMuestra, DatoGrafico, PanelGrafico } from "@/components/jugador/PanelGrafico";
+import { RachaRealidad } from "@/components/jugador/RachaRealidad";
+import { TablaPartidosGrafico } from "@/components/jugador/TablaPartidosGrafico";
+import { Segmented, Stepper, Tabs } from "@/components/ui";
+import { BarraValorMovil } from "@/components/valor/BarraValorMovil";
 import { CalculadoraValor, type FactorModelo } from "@/components/valor/CalculadoraValor";
 import type { DatosEquipo } from "@/lib/data/equipo";
 import { estimarEquipo, estimarPartido } from "@/lib/engine/modelo";
+import { probabilidadPush } from "@/lib/engine/valor";
 import {
   ALCANCES,
   CONDICIONES,
   filtrarPorAlcance,
   hayCompeticionesNoLiga,
+  hitRate,
+  promedio,
   rachaVsRealidad,
   valorFilaEquipo,
   type AlcanceCompeticion,
@@ -35,10 +43,12 @@ import {
   type MercadoGraficoEquipo,
   type VentanaEquipo,
 } from "@/lib/equipo";
+import type { RachaFicha } from "@/lib/ficha";
 import { formatLineaMercado, formatNumero, formatNumeroCompacto, formatPct, formatRecord } from "@/lib/format";
 import type { MercadoEquipo, MercadoPartido } from "@/lib/mercados";
 import { etiquetaTemporada } from "@/lib/temporada";
 import type { Lado } from "@/lib/types";
+import { ContextoRivalEquipo } from "./ContextoRivalEquipo";
 
 type Props = Pick<
   DatosEquipo,
@@ -53,19 +63,22 @@ type Props = Pick<
   | "tiposCompeticion"
 >;
 
+const ALCANCE_CORTO: Record<AlcanceCompeticion, string> = { liga: "Liga", club: "Club", todo: "Todo" };
+const ID_CALC = "calculadora";
+
 export function FichaEquipoInteractiva({ datos, inicial }: { datos: Props; inicial: FiltrosEquipoFicha }) {
   const [f, setF] = useState<FiltrosEquipoFicha>(inicial);
+  const [cuota, setCuota] = useState("");
   const { equipo, temporadaActual, proximo } = datos;
 
   function cambiar(c: Partial<FiltrosEquipoFicha>) {
-    setF((prev) => {
-      const sig = { ...prev, ...c };
-      if (c.mercado && c.mercado !== prev.mercado && c.linea === undefined) sig.linea = lineaDefectoEquipo(c.mercado);
-      if (sig.mercado === "btts") sig.linea = 0.5;
-      const qs = serializarFiltrosEquipo(sig);
-      window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
-      return sig;
-    });
+    const sig = { ...f, ...c };
+    if (c.mercado && c.mercado !== f.mercado && c.linea === undefined) sig.linea = lineaDefectoEquipo(c.mercado);
+    if (sig.mercado === "btts") sig.linea = 0.5;
+    if (sig.mercado !== f.mercado || sig.linea !== f.linea || sig.lado !== f.lado) setCuota("");
+    setF(sig);
+    const qs = serializarFiltrosEquipo(sig);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
   }
 
   const def = MERCADOS_GRAFICO_EQUIPO.find((m) => m.clave === f.mercado)!;
@@ -78,15 +91,6 @@ export function FichaEquipoInteractiva({ datos, inicial }: { datos: Props; inici
   const tipos = datos.tiposCompeticion;
   const puntos = useMemo(() => serieEquipo(datos.filas, f, temporadaActual, tipos), [datos.filas, f, temporadaActual, tipos]);
   const resumen = useMemo(() => resumenSerieEquipo(puntos, f.linea, f.lado), [puntos, f.linea, f.lado]);
-  // Temporada completa (misma condición y competición) junto a U5/U10 (PLAN §1.4).
-  const puntosTemporada = useMemo(
-    () => (f.ventana === "U5" || f.ventana === "U10" ? serieEquipo(datos.filas, { ...f, ventana: "temporada" }, temporadaActual, tipos) : null),
-    [datos.filas, f, temporadaActual, tipos],
-  );
-  const resumenTemporada = useMemo(
-    () => (puntosTemporada ? resumenSerieEquipo(puntosTemporada, f.linea, f.lado) : null),
-    [puntosTemporada, f.linea, f.lado],
-  );
   const alcanceTxt = ALCANCES.find((a) => a.clave === f.alcance)?.etiqueta.toLowerCase() ?? "solo liga";
   const sinOtrasCompeticiones = !hayCompeticionesNoLiga(datos.filas, tipos);
 
@@ -129,6 +133,7 @@ export function FichaEquipoInteractiva({ datos, inicial }: { datos: Props; inici
       return null;
     }
   }, [tipo, f.mercado, f.linea, f.lado, f.alcance, tipos, temporadaActual, filasActual, proximo, datos.ligaMedias, total]);
+  const pPush = estimacion ? probabilidadPush(f.linea, estimacion.p_mas, estimacion.p_menos) : 0;
 
   const factores: FactorModelo[] = useMemo(() => {
     if (!estimacion) return [];
@@ -172,19 +177,32 @@ export function FichaEquipoInteractiva({ datos, inicial }: { datos: Props; inici
     ];
   }, [estimacion, proximo, esBtts]);
 
-  const racha = useMemo(
-    () =>
-      tipo === "equipo"
-        ? rachaVsRealidad(
-            [...filasActual].sort((a, b) => b.fecha_utc.localeCompare(a.fecha_utc)).map((x) => valorFilaEquipo(x, f.mercado)),
-            f.linea,
-            f.lado,
-          )
-        : null,
-    [tipo, filasActual, f.mercado, f.linea, f.lado],
-  );
+  // Racha vs Realidad (temporada actual, misma condición y competición; la ventana no aplica).
+  const racha: RachaFicha = useMemo(() => {
+    const filasCond = [...filasActual]
+      .filter((x) => f.condicion === "todos" || (f.condicion === "casa" ? x.es_local : !x.es_local))
+      .sort((a, b) => b.fecha_utc.localeCompare(a.fecha_utc));
+    const valores = filasCond.map((x) => valorFilaEquipo(x, f.mercado));
+    const r = rachaVsRealidad(valores, f.linea, f.lado);
+    const tramo = (etiqueta: "U5" | "U10" | "Temporada", v: (number | null)[]) => ({
+      etiqueta,
+      hit: hitRate(v, f.linea, f.lado),
+      p90: promedio(v),
+      partidos: v.length,
+    });
+    return {
+      tramos: [tramo("U5", valores.slice(0, 5)), tramo("U10", valores.slice(0, 10)), tramo("Temporada", valores)],
+      racha: r,
+      divergencias: valores.length > 0 && valores.length < 5 ? [{ nivel: "info" as const, mensaje: `Muestra corta: ${valores.length} partidos con estos filtros.` }] : [],
+    };
+  }, [filasActual, f.condicion, f.mercado, f.linea, f.lado]);
 
   const ventanaTxt = VENTANAS_EQUIPO.find((v) => v.clave === f.ventana)?.etiqueta ?? "";
+  const ventanaCorta = anterior ? "Temp. ant." : f.ventana === "temporada" ? "Temp." : ventanaTxt;
+  const condTxt = f.condicion === "casa" ? "Casa" : f.condicion === "fuera" ? "Fuera" : null;
+  const muestraTxt = [ventanaCorta, condTxt, etiquetaTemporada(temporadaVista), f.alcance !== "liga" ? alcanceTxt : null, tipo === "partido" ? "suma de ambos" : null]
+    .filter(Boolean)
+    .join(" · ");
   const partidoCalc = proximo
     ? {
         id: proximo.partido_id,
@@ -195,145 +213,221 @@ export function FichaEquipoInteractiva({ datos, inicial }: { datos: Props; inici
       }
     : null;
   const sujeto = tipo === "partido" && partidoCalc ? partidoCalc.titulo : equipo.nombre;
-  const resumenTexto =
-    puntos.length === 0
-      ? `Sin partidos con estos filtros en la temporada ${etiquetaTemporada(temporadaVista)}.`
-      : esBtts
-        ? `${ventanaTxt} (${etiquetaTemporada(temporadaVista)}): ambos marcaron en ${resumen.hit.aciertos} de ${resumen.hit.total} partidos de ${equipo.nombre}.`
-        : `${ventanaTxt} (${etiquetaTemporada(temporadaVista)}): ${resumen.hit.aciertos} de ${resumen.hit.total} partidos ${
-            f.lado === "mas" ? "por encima" : "por debajo"
-          } de ${formatNumeroCompacto(f.linea, 1)} (${formatPct(resumen.hit.tasa, 0)}). Media ${formatNumero(resumen.media, 2)}.`;
+  const lineaNum = formatNumeroCompacto(f.linea, 1);
+  const resumenCorto = !puntos.length
+    ? `Sin partidos con estos filtros en ${etiquetaTemporada(temporadaVista)}.`
+    : esBtts
+      ? `${ventanaCorta} · ambos marcaron en ${formatRecord(resumen.hit.aciertos, resumen.hit.total)} (${formatPct(resumen.hit.tasa, 0)})`
+      : `${ventanaCorta} · ${formatRecord(resumen.hit.aciertos, resumen.hit.total)} ${f.lado === "mas" ? "por encima" : "por debajo"} de ${lineaNum} (${formatPct(resumen.hit.tasa, 0)}) · media ${formatNumero(resumen.media, 2)}`;
+  const tituloTemp = `Temporada ${etiquetaTemporada(datos.temporadaAnterior)}`;
 
   return (
-    <div className="space-y-4">
-      <Tarjeta className="space-y-3 p-3 sm:p-4" as="div">
-        <Segmentado<MercadoGraficoEquipo>
-          etiqueta="Mercado"
-          desplazable
-          opciones={MERCADOS_GRAFICO_EQUIPO.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta }))}
-          valor={f.mercado}
-          onCambio={(mercado) => cambiar({ mercado })}
-        />
-        <div className="flex flex-wrap items-end gap-3">
-          {esBtts ? null : <StepperLinea valor={f.linea} min={0.5} max={40.5} onCambio={(linea) => cambiar({ linea })} />}
-          <Segmentado<Lado>
-            etiqueta={esBtts ? "Ambos marcan" : "Lado"}
-            ocultarEtiqueta={false}
-            tamano="sm"
-            opciones={[
-              { clave: "mas", etiqueta: esBtts ? "Sí" : "Más" },
-              { clave: "menos", etiqueta: esBtts ? "No" : "Menos" },
-            ]}
-            valor={f.lado}
-            onCambio={(lado) => cambiar({ lado })}
-          />
-          <Segmentado<VentanaEquipo>
-            etiqueta="Ventana"
-            ocultarEtiqueta={false}
-            tamano="sm"
-            opciones={VENTANAS_EQUIPO}
-            valor={f.ventana}
-            onCambio={(ventana) => cambiar({ ventana })}
-          />
-          <Segmentado<FiltroCondicion>
-            etiqueta="Condición"
-            ocultarEtiqueta={false}
-            tamano="sm"
-            opciones={CONDICIONES}
-            valor={f.condicion}
-            onCambio={(condicion) => cambiar({ condicion })}
-          />
-          <Segmentado<AlcanceCompeticion>
-            etiqueta="Competición"
-            ocultarEtiqueta={false}
-            tamano="sm"
-            opciones={ALCANCES}
-            valor={f.alcance}
-            onCambio={(alcance) => cambiar({ alcance })}
-          />
-        </div>
-        {f.alcance !== "liga" && sinOtrasCompeticiones ? (
-          <p className="text-xs text-texto-3">
-            Solo hay partidos de liga cargados para este equipo: «{ALCANCES.find((a) => a.clave === f.alcance)?.etiqueta}» muestra lo mismo que «Solo liga».
-          </p>
-        ) : null}
-      </Tarjeta>
+    <div>
+      <Tabs<MercadoGraficoEquipo>
+        etiqueta="Mercado"
+        idPanel="ficha-mercado"
+        panelUnico
+        items={MERCADOS_GRAFICO_EQUIPO.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta }))}
+        valor={f.mercado}
+        onCambio={(mercado) => cambiar({ mercado })}
+      />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] [&>*]:min-w-0">
-        <Tarjeta className="p-4">
-          <header className="mb-3 flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-texto">
-                {def.etiqueta} por partido · {lineaTxt}
-              </h2>
-              <p className="text-xs text-texto-3">
-                {ventanaTxt} · {CONDICIONES.find((c) => c.clave === f.condicion)?.etiqueta} · temporada {etiquetaTemporada(temporadaVista)}{" "}
-                · {alcanceTxt}
-                {tipo === "partido" ? " · suma de ambos equipos" : ""}
+      <div
+        id="ficha-mercado"
+        role="tabpanel"
+        aria-labelledby={`ficha-mercado-tab-${f.mercado}`}
+        className="mt-4 grid grid-cols-1 gap-3 lg:mt-6 lg:grid-cols-12 lg:gap-4"
+      >
+        <PanelGrafico
+          className="order-1 lg:col-span-8 lg:row-start-1"
+          descripcionId="grafico-equipo"
+          titulo={`${def.etiqueta} por partido`}
+          muestra={
+            <>
+              <ChipMuestra title="Muestra usada por el gráfico">{muestraTxt}</ChipMuestra>
+              {anterior ? (
+                <ChipMuestra aviso title="El gráfico muestra la temporada anterior; no se mezcla con la actual">
+                  {tituloTemp}
+                </ChipMuestra>
+              ) : null}
+            </>
+          }
+          controles={
+            esBtts ? (
+              <Segmented<Lado>
+                etiqueta="Ambos marcan"
+                opciones={[
+                  { clave: "mas", etiqueta: "Sí" },
+                  { clave: "menos", etiqueta: "No" },
+                ]}
+                valor={f.lado}
+                onCambio={(lado) => cambiar({ lado })}
+              />
+            ) : (
+              <>
+                <Segmented<Lado>
+                  etiqueta="Lado"
+                  opciones={[
+                    { clave: "mas", etiqueta: "Más" },
+                    { clave: "menos", etiqueta: "Menos" },
+                  ]}
+                  valor={f.lado}
+                  onCambio={(lado) => cambiar({ lado })}
+                />
+                <Stepper
+                  etiqueta="Línea"
+                  valor={f.linea}
+                  min={0.5}
+                  max={40.5}
+                  paso={1}
+                  formato={(v) => formatNumero(v, 1)}
+                  textoValor={`${lineaTxt} ${def.etiqueta.toLowerCase()}`}
+                  onCambio={(linea) => cambiar({ linea })}
+                />
+              </>
+            )
+          }
+          hero={
+            <div>
+              <p className="text-label text-t3">Hit rate · {esBtts ? `Ambos marcan: ${lineaTxt}` : lineaTxt}</p>
+              <p className="mt-1 flex items-baseline gap-2">
+                <span className="text-data-hero text-t1">{formatPct(resumen.hit.tasa, 0)}</span>
+                <span className="text-data-md text-t3">{formatRecord(resumen.hit.aciertos, resumen.hit.total)}</span>
               </p>
             </div>
-            <dl className="flex gap-4 text-right">
-              <div>
-                <dt className="text-[11px] text-texto-3">Hit rate</dt>
-                <dd className="num text-lg leading-tight font-semibold text-texto">
-                  {formatPct(resumen.hit.tasa, 0)}{" "}
-                  <span className="text-xs font-normal text-texto-3">{formatRecord(resumen.hit.aciertos, resumen.hit.total)}</span>
-                </dd>
-              </div>
-              {resumenTemporada ? (
-                <div>
-                  <dt className="text-[11px] text-texto-3">Temporada</dt>
-                  <dd className="num text-lg leading-tight font-semibold text-texto-2">
-                    {formatPct(resumenTemporada.hit.tasa, 0)}{" "}
-                    <span className="text-xs font-normal text-texto-3">
-                      {formatRecord(resumenTemporada.hit.aciertos, resumenTemporada.hit.total)}
-                    </span>
-                  </dd>
-                </div>
-              ) : null}
-              {esBtts ? null : (
-                <div>
-                  <dt className="text-[11px] text-texto-3">Media</dt>
-                  <dd className="num text-lg leading-tight font-semibold text-texto">{formatNumero(resumen.media, 2)}</dd>
-                </div>
-              )}
-            </dl>
-          </header>
-          {anterior ? (
-            <p className="mb-3 rounded-lg border border-aviso/30 bg-aviso/10 px-3 py-2 text-xs text-aviso">
-              Estás viendo la <strong className="font-semibold">temporada anterior ({etiquetaTemporada(datos.temporadaAnterior)})</strong>.
-              La calculadora usa siempre la temporada actual.
-            </p>
-          ) : null}
-          <GraficoPartidos puntos={puntos} equipos={datos.equipos} linea={f.linea} etiquetaMercado={def.etiqueta} minutos={false} />
-          <div className="mt-3">
-            <LeyendaGrafico minutos={false} lado={f.lado} />
-          </div>
-          <p className={cx("mt-3 text-xs leading-relaxed text-texto-2")}>{resumenTexto}</p>
-        </Tarjeta>
-
-        <CalculadoraValor
-          key={`${f.mercado}|${f.linea}|${f.lado}`}
-          titulo={`${sujeto} · ${def.etiqueta} · ${lineaTxt}${proximo && tipo === "equipo" ? ` · vs ${proximo.rival.nombre}` : ""}`}
-          estimacion={
-            estimacion
-              ? { p: estimacion.p, p_mas: estimacion.p_mas, p_menos: estimacion.p_menos, muestra: estimacion.muestra, avisos: estimacion.avisos }
-              : null
           }
-          factores={factores}
+          datos={
+            <>
+              {esBtts ? null : <DatoGrafico etiqueta="Media" valor={formatNumero(resumen.media, 2)} />}
+              {f.ventana !== "temporada" && !anterior ? (
+                <DatoGrafico
+                  etiqueta="Temp."
+                  valor={formatPct(racha.tramos[2].hit.tasa, 0)}
+                  title={`Temporada ${etiquetaTemporada(temporadaActual)}: ${formatRecord(racha.tramos[2].hit.aciertos, racha.tramos[2].hit.total)}`}
+                />
+              ) : null}
+            </>
+          }
+          filtros={
+            <>
+              <Segmented<VentanaEquipo>
+                etiqueta="Ventana"
+                tamano="sm"
+                className="shrink-0"
+                opciones={VENTANAS_EQUIPO.map((v) => ({
+                  clave: v.clave,
+                  etiqueta: v.clave === "temporada_anterior" ? "Temp. ant." : v.clave === "temporada" ? "Temp." : v.etiqueta,
+                  title: v.clave === "temporada_anterior" ? tituloTemp : v.clave === "temporada" ? `Temporada ${etiquetaTemporada(temporadaActual)}` : `Últimos ${v.clave.slice(1)} partidos`,
+                }))}
+                valor={f.ventana}
+                onCambio={(ventana) => cambiar({ ventana })}
+              />
+              <Segmented<FiltroCondicion>
+                etiqueta="Condición"
+                tamano="sm"
+                className="shrink-0"
+                opciones={CONDICIONES}
+                valor={f.condicion}
+                onCambio={(condicion) => cambiar({ condicion })}
+              />
+              <Segmented<AlcanceCompeticion>
+                etiqueta="Competición"
+                tamano="sm"
+                className="shrink-0"
+                opciones={ALCANCES.map((a) => ({ clave: a.clave, etiqueta: ALCANCE_CORTO[a.clave], title: a.etiqueta }))}
+                valor={f.alcance}
+                onCambio={(alcance) => cambiar({ alcance })}
+              />
+            </>
+          }
+          avisoFiltros={
+            f.alcance !== "liga" && sinOtrasCompeticiones ? (
+              <p className="text-small text-t3">Solo hay partidos de liga cargados: «{ALCANCES.find((a) => a.clave === f.alcance)?.etiqueta}» muestra lo mismo que «Solo liga».</p>
+            ) : null
+          }
+          grafico={
+            <GraficoPartidos
+              puntos={puntos}
+              equipos={datos.equipos}
+              linea={f.linea}
+              lado={f.lado}
+              etiquetaMercado={def.etiqueta}
+              minutos={false}
+              binario={esBtts}
+              lineaMin={0.5}
+              lineaMax={40.5}
+              onCambioLinea={esBtts ? undefined : (linea) => cambiar({ linea })}
+              vacio={anterior ? { titulo: `Sin partidos en ${etiquetaTemporada(temporadaVista)}`, texto: "No hay datos de liga de esa temporada con estos filtros." } : undefined}
+            />
+          }
+          resumen={resumenCorto}
+          pie={
+            <>
+              <LeyendaGrafico minutos={false} lado={f.lado} />
+              <TablaPartidosGrafico
+                puntos={puntos}
+                equipos={datos.equipos}
+                etiquetaMercado={def.etiqueta}
+                minutos={false}
+                binario={esBtts}
+                descripcion={`${def.etiqueta} por partido de ${equipo.nombre} (${ventanaTxt}, ${etiquetaTemporada(temporadaVista)})`}
+              />
+            </>
+          }
+        />
+
+        <ColumnaLateral className="lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1">
+          <CalculadoraValor
+            key={`${f.mercado}|${f.linea}|${f.lado}`}
+            id={ID_CALC}
+            className="order-2"
+            titulo={`${tipo === "partido" ? "Total del partido · " : ""}${def.etiqueta} · ${lineaTxt}`}
+            estimacion={
+              estimacion
+                ? { p: estimacion.p, p_mas: estimacion.p_mas, p_menos: estimacion.p_menos, muestra: estimacion.muestra, avisos: estimacion.avisos }
+                : null
+            }
+            factores={factores}
+            racha={tipo === "equipo" ? racha.racha : null}
+            objetivo={{
+              tipo_objetivo: tipo,
+              equipo_id: tipo === "equipo" ? equipo.id : null,
+              jugador_id: null,
+              mercado: f.mercado,
+              linea: f.linea,
+              lado: f.lado,
+            }}
+            partido={partidoCalc}
+            contextoTitulo={`${sujeto} · ${def.etiqueta} · ${lineaTxt}`}
+            cuota={cuota}
+            onCuota={setCuota}
+            avisoTemporada={anterior ? `El gráfico muestra la ${tituloTemp.toLowerCase()}; la estimación usa ${etiquetaTemporada(temporadaActual)}.` : null}
+          />
+          <ContextoRivalEquipo
+            className="order-4"
+            proximo={proximo}
+            mercado={tipo === "equipo" ? (f.mercado as MercadoEquipo) : null}
+            mercadoEtiqueta={def.etiqueta}
+            ligaMedias={datos.ligaMedias}
+          />
+        </ColumnaLateral>
+
+        <RachaRealidad
+          className="order-3 lg:col-span-8 lg:row-start-2"
           racha={racha}
-          objetivo={{
-            tipo_objetivo: tipo,
-            equipo_id: tipo === "equipo" ? equipo.id : null,
-            jugador_id: null,
-            mercado: f.mercado,
-            linea: f.linea,
-            lado: f.lado,
-          }}
-          partido={partidoCalc}
-          contextoTitulo={`${sujeto} · ${def.etiqueta} · ${lineaTxt}`}
+          etiquetaP90="Media"
+          subtitulo={`${def.etiqueta} · ${lineaTxt} · ${[condTxt, `temporada ${etiquetaTemporada(temporadaActual)}`, alcanceTxt].filter(Boolean).join(" · ")}`}
         />
       </div>
+
+      <BarraValorMovil
+        p={estimacion?.p ?? null}
+        pPush={pPush}
+        cuota={cuota}
+        idCalculadora={ID_CALC}
+        contexto={`${def.etiqueta} · ${lineaTxt}`}
+      />
+      <div className="h-16 lg:hidden" aria-hidden="true" />
     </div>
   );
 }

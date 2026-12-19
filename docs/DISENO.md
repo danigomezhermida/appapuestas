@@ -30,20 +30,20 @@ iconos 3D, sombras difusas de colores ni tarjetas hinchadas de relleno.
 | `--c-line-2` | `#2E3540` | `#CBD0D7` | bordes de control, foco suave |
 | `--c-t1` | `#ECEEF2` | `#0E1115` | texto principal, números héroe |
 | `--c-t2` | `#A8B0BC` | `#48505C` | texto secundario |
-| `--c-t3` | `#7C8592` | `#69717D` | etiquetas, metadatos (≥ 4,5:1 sobre s1) |
-| `--c-pos` | `#3DD598` | `#047857` | acierto, EV+, valor (texto y marcas) |
+| `--c-t3` | `#808995` | `#666E79` | etiquetas, metadatos (≥ 4,5:1 sobre s1) |
+| `--c-pos` | `#3DD598` | `#047454` | acierto, EV+, valor (texto y marcas) |
 | `--c-pos-fill` | `#15A774` | `#059669` | relleno de barras/CTA |
 | `--c-pos-soft` | `#3DD59826` | `#0478571A` | fondos de estado positivo |
-| `--c-warn` | `#F2B544` | `#B45309` | aviso, tramo de baja confianza, Duda |
+| `--c-warn` | `#F2B544` | `#A74D08` | aviso, tramo de baja confianza, Duda |
 | `--c-warn-soft` | `#F2B54426` | `#B453091A` | |
-| `--c-neg` | `#F2735F` | `#C2412D` | fallo, EV−, riesgo |
+| `--c-neg` | `#F2735F` | `#B43C2A` | fallo, EV−, riesgo |
 | `--c-neg-fill` | `#D9574A` | `#DC5A47` | relleno de barras de fallo |
 | `--c-neg-soft` | `#F2735F26` | `#C2412D1A` | |
-| `--c-info` | `#7FA7CC` | `#3A6D98` | minutos, contexto, Previsto |
+| `--c-info` | `#7FA7CC` | `#386A93` | minutos, contexto, Previsto |
 | `--c-info-soft` | `#7FA7CC24` | `#3A6D981A` | |
 | `--c-local` | `#6FA8DC` | `#2F6DA8` | serie equipo local (cara a cara) |
 | `--c-visit` | `#E39A55` | `#B8621B` | serie equipo visitante |
-| `--c-focus` | `#3DD598` | `#047857` | anillo de foco 2 px + offset 2 px |
+| `--c-focus` | `#3DD598` | `#047454` | anillo de foco 2 px + offset 2 px |
 
 Reglas de uso:
 - **Proporción 70/25/5:** superficies y neutros / texto / semántica. Si una pantalla «brilla», sobra color.
@@ -75,6 +75,9 @@ Familia: **Geist Sans** (neo-grotesca, interfaz) + **Geist Mono** sólo para có
 - Elevación: oscuro = escalón de superficie + borde; claro = además `0 1px 2px rgb(16 24 40 / .06)`. Capas flotantes (Command Bar, hojas): `--c-s2` + borde `--c-line-2` + velo `rgb(0 0 0 / .55)`.
 - Movimiento: 120 ms (hover/pulsado), 180 ms (recoloreo de barras, cambios de valor), 240 ms (hojas). `cubic-bezier(.2,.8,.2,1)`. Números que cambian: sin animación de conteo; transición de color sólo. Respeta `prefers-reduced-motion`.
 - Iconos: trazo 1,5 px, 16/20 px, lineales y monocromos (sin rellenos ni 3D).
+
+- **Áreas táctiles:** utilidad `tactil` (añade un área invisible de 44 px en móvil sin cambiar el tamaño visual). Altura de la barra de pestañas fija expuesta como `--alto-tabs`.
+- Los valores de t3 y del texto semántico claro se ajustaron (2–7 %) tras medir contraste para cumplir AA sobre s1/s3 y sobre sus fondos `-soft`.
 
 ### 1.5 Primitivas (web/src/components/ui)
 | Primitiva | Especificación |

@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
+import { Badge } from "@/components/ui";
 import { EsqueletoFichaJugador } from "@/components/ui/esqueletos";
+import { CabeceraFicha } from "@/components/jugador/CabeceraFicha";
 import { FichaInteractiva } from "@/components/jugador/FichaInteractiva";
-import { Avatar, Escudo, Insignia, InsigniaOnce, InsigniaTitularidad, Tarjeta } from "@/components/ui/basicos";
+import { Avatar, Escudo } from "@/components/ui/basicos";
 import { fichaJugadorCacheada } from "@/lib/data/cache";
-import type { DatosFicha } from "@/lib/data/ficha";
+import type { DatosFicha, ProximoFicha } from "@/lib/data/ficha";
 import { idValido } from "@/lib/ids";
 import { metaPagina } from "@/lib/sitio";
 import { parsearFiltrosFicha } from "@/lib/ficha";
-import { formatFechaHora, NOMBRE_POSICION } from "@/lib/format";
-import { titularidadDeOnce } from "@/lib/tendencias";
+import { NOMBRE_POSICION } from "@/lib/format";
 import { etiquetaTemporada } from "@/lib/temporada";
 
 export async function generateMetadata({ params }: PageProps<"/jugador/[id]">): Promise<Metadata> {
@@ -35,7 +36,6 @@ export default function JugadorPage({ params, searchParams }: PageProps<"/jugado
   );
 }
 
-
 async function Ficha({
   params,
   searchParams,
@@ -57,69 +57,109 @@ async function Ficha({
   );
 }
 
+/** Badge de once del próximo partido: Once oficial · Previsto · Duda · Suplente. */
+function badgeOnce(p: ProximoFicha): ReactNode {
+  const o = p.once;
+  if (o) {
+    if (o.tipo === "oficial") return o.es_titular ? <Badge variante="oficial">Once oficial</Badge> : <Badge variante="suplente">Suplente</Badge>;
+    return o.es_titular ? (
+      <Badge variante="previsto" title="Titular en el once previsto (puede cambiar)">
+        Previsto
+      </Badge>
+    ) : (
+      <Badge variante="duda" title="Suplente en el once previsto">
+        Duda
+      </Badge>
+    );
+  }
+  if (p.tipo_once === "oficial") return <Badge variante="suplente">Fuera del once</Badge>;
+  if (p.tipo_once === "previsto")
+    return (
+      <Badge variante="duda" title="No aparece en el once previsto">
+        Duda
+      </Badge>
+    );
+  return null;
+}
+
+function Separador() {
+  return (
+    <span aria-hidden="true" className="text-t3">
+      ·
+    </span>
+  );
+}
+
 function Cabecera({ d }: { d: DatosFicha }) {
   const { jugador: j, proximo: p } = d;
-  const titularidad = p?.once ? titularidadDeOnce(p.once) : null;
   return (
-    <Tarjeta className="mb-4 overflow-hidden" as="section">
-      <div className="flex items-start gap-4 p-4 sm:p-5">
-        <Avatar nombre={j.nombre} url={j.foto_url} id={j.id} size={64} />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-semibold tracking-tight text-texto sm:text-2xl">{j.nombre}</h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-texto-2">
-            {d.equipo ? (
-              <Link href={`/equipo/${d.equipo.id}`} className="-my-2 inline-flex min-h-10 items-center gap-1.5 font-medium text-texto hover:text-acento lg:my-0 lg:min-h-0">
-                <Escudo nombre={d.equipo.nombre} id={d.equipo.id} url={d.equipo.escudo_url} size={18} />
-                {d.equipo.nombre}
-              </Link>
-            ) : (
-              <span>Sin equipo</span>
-            )}
-            {j.posicion ? <Insignia>{NOMBRE_POSICION[j.posicion]}</Insignia> : null}
-            {j.dorsal ? (
-              <Insignia>
-                <span className="num">#{j.dorsal}</span>
-              </Insignia>
-            ) : null}
-            {d.liga ? <span className="text-xs text-texto-3">{d.liga.nombre} · {etiquetaTemporada(d.temporadaActual)}</span> : null}
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-borde bg-superficie-2/50 px-4 py-3 text-sm sm:px-5">
-        <span className="text-xs font-medium text-texto-3">Próximo partido</span>
-        {p ? (
-          <>
+    <CabeceraFicha
+      nombre={j.nombre}
+      visual={
+        <>
+          <span className="lg:hidden">
+            <Avatar nombre={j.nombre} url={j.foto_url} id={j.id} size={52} />
+          </span>
+          <span className="hidden lg:inline-flex">
+            <Avatar nombre={j.nombre} url={j.foto_url} id={j.id} size={64} />
+          </span>
+        </>
+      }
+      visualCompacto={<Avatar nombre={j.nombre} url={j.foto_url} id={j.id} size={28} />}
+      meta={
+        <>
+          {d.equipo ? (
             <Link
-              href={`/partido/${p.partido_id}`}
-              className="-my-2 inline-flex min-h-10 min-w-0 items-center gap-2 font-medium text-texto hover:text-acento lg:my-0 lg:min-h-0"
+              href={`/equipo/${d.equipo.id}`}
+              className="-my-2 inline-flex min-h-11 items-center gap-1.5 font-medium text-t1 transition-colors hover:text-pos lg:my-0 lg:min-h-0"
             >
-              <Escudo nombre={p.local.nombre} id={p.local.id} url={p.local.escudo_url} size={18} />
-              <span className="truncate">
-                {p.local.nombre} – {p.visitante.nombre}
-              </span>
-              <Escudo nombre={p.visitante.nombre} id={p.visitante.id} url={p.visitante.escudo_url} size={18} />
+              <Escudo nombre={d.equipo.nombre} id={d.equipo.id} url={d.equipo.escudo_url} size={16} />
+              {d.equipo.nombre}
             </Link>
-            <span className="num text-xs text-texto-3">
-              {formatFechaHora(p.fecha_utc)} · {p.es_local ? "en casa" : "fuera"}
-              {p.jornada ? ` · J${p.jornada}` : ""}
+          ) : (
+            <span>Sin equipo</span>
+          )}
+          {j.posicion ? (
+            <>
+              <Separador />
+              <span>{NOMBRE_POSICION[j.posicion]}</span>
+            </>
+          ) : null}
+          {j.dorsal ? (
+            <>
+              <Separador />
+              <span className="tabular-nums">#{j.dorsal}</span>
+            </>
+          ) : null}
+          {d.liga ? (
+            <span className="hidden items-center gap-x-2 sm:inline-flex">
+              <Separador />
+              <span className="text-t3">
+                {d.liga.nombre} <span className="tabular-nums">{etiquetaTemporada(d.temporadaActual)}</span>
+              </span>
             </span>
-            <span className="flex items-center gap-1.5">
-              {p.once ? (
-                <InsigniaTitularidad estado={titularidad} />
-              ) : (
-                <InsigniaOnce tipo={p.tipo_once} />
-              )}
-              {p.once ? (
-                <span className="text-xs text-texto-3">{p.once.tipo === "oficial" ? "Once oficial" : "Once previsto"}</span>
-              ) : p.tipo_once !== "ninguno" ? (
-                <span className="text-xs text-texto-3">No aparece en el once</span>
-              ) : null}
-            </span>
-          </>
-        ) : (
-          <span className="text-texto-2">Sin partido programado</span>
-        )}
-      </div>
-    </Tarjeta>
+          ) : null}
+        </>
+      }
+      proximo={
+        p
+          ? {
+              partido_id: p.partido_id,
+              rival: p.rival,
+              es_local: p.es_local,
+              fecha_utc: p.fecha_utc,
+              jornada: p.jornada,
+              badge: badgeOnce(p),
+            }
+          : null
+      }
+      reciente={{
+        clave: `jugador-${j.id}`,
+        titulo: j.nombre,
+        detalle: [d.equipo?.nombre, j.posicion ? NOMBRE_POSICION[j.posicion] : null].filter(Boolean).join(" · "),
+        href: `/jugador/${j.id}`,
+        visual: { tipo: "jugador", id: j.id, nombre: j.nombre, foto_url: j.foto_url },
+      }}
+    />
   );
 }

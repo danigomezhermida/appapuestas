@@ -1,68 +1,289 @@
 @import "tailwindcss";
 
 /*
- * Sistema visual: analítica deportiva densa pero legible, tema oscuro por defecto.
- * Neutros fríos (60 %), superficies escalonadas (30 %) y un único acento esmeralda (10 %).
- * Estados semánticos: verde (acierto/valor), rojo (fallo), ámbar (aviso), azul (info).
- * Contraste (sobre --color-fondo): texto 15:1 · texto-2 8:1 · texto-3 5:1 (AA).
+ * Fútbol Valor · sistema visual (docs/DISENO.md §1).
+ *
+ * Tokens de color en variables --c-* (oscuro por defecto; claro con [data-tema="claro"] en <html>,
+ * aplicado por un script en <head> antes del primer pintado). Tailwind los expone con dos juegos
+ * de nombres que apuntan a las MISMAS variables:
+ *   · semánticos nuevos:  bg-bg · bg-s1..s4 · border-line(-2) · text-t1..t3 · pos(-fill|-soft) ·
+ *                         warn(-soft) · neg(-fill|-soft) · info(-soft) · local · visit · focus
+ *   · heredados (pantallas aún no migradas): fondo · superficie(-2|-3) · borde(-fuerte) ·
+ *                         texto(-2|-3) · acento(-fuerte|-suave) · verde · rojo · aviso · info
+ * Proporción 70/25/5: superficies y neutros / texto / semántica.
  */
-@theme {
+
+/* Variantes de tema y de barra lateral (atributos en <html>, sin parpadeo). */
+@custom-variant dark (&:where(:root:not([data-tema="claro"]), :root:not([data-tema="claro"]) *));
+@custom-variant claro (&:where(:root[data-tema="claro"], :root[data-tema="claro"] *));
+@custom-variant plegada (&:where(:root[data-lateral="plegada"] *));
+
+@theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  --color-fondo: #0a0c10;
-  --color-superficie: #11151b;
-  --color-superficie-2: #171c24;
-  --color-superficie-3: #1e2430;
-  --color-borde: #232a35;
-  --color-borde-fuerte: #303948;
-  --color-texto: #e8ebf0;
-  --color-texto-2: #a6afbc;
-  --color-texto-3: #808998;
-  --color-acento: #34d399;
-  --color-acento-fuerte: #10b981;
-  --color-acento-suave: #34d3991f;
-  --color-verde: #4ade80;
-  --color-rojo: #fb7185;
-  --color-aviso: #fbbf24;
-  --color-info: #60a5fa;
+  /* --- Semánticos (DISENO §1.2) --- */
+  --color-bg: var(--c-bg);
+  --color-s1: var(--c-s1);
+  --color-s2: var(--c-s2);
+  --color-s3: var(--c-s3);
+  --color-s4: var(--c-s4);
+  --color-line: var(--c-line);
+  --color-line-2: var(--c-line-2);
+  --color-t1: var(--c-t1);
+  --color-t2: var(--c-t2);
+  --color-t3: var(--c-t3);
+  --color-pos: var(--c-pos);
+  --color-pos-fill: var(--c-pos-fill);
+  --color-pos-soft: var(--c-pos-soft);
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-neg: var(--c-neg);
+  --color-neg-fill: var(--c-neg-fill);
+  --color-neg-soft: var(--c-neg-soft);
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
+  --color-local: var(--c-local);
+  --color-visit: var(--c-visit);
+  --color-focus: var(--c-focus);
+  /* Relleno de CTA principal (pos-fill en oscuro, pos en claro: contraste AA con su texto). */
+  --color-cta: var(--c-cta);
+  --color-cta-hover: var(--c-cta-hover);
+  --color-on-cta: var(--c-on-pos);
 
-  /* Series de gráficos (paleta categórica validada sobre --color-superficie, modo oscuro). */
-  --color-serie-local: #338ced;
-  --color-serie-visitante: #e76624;
-  --color-serie-xg: #00a888;
-  --color-serie-xga: #9887ef;
+  /* --- Heredados → mismos tokens --- */
+  --color-fondo: var(--c-bg);
+  --color-superficie: var(--c-s1);
+  --color-superficie-2: var(--c-s2);
+  --color-superficie-3: var(--c-s3);
+  --color-borde: var(--c-line);
+  --color-borde-fuerte: var(--c-line-2);
+  --color-texto: var(--c-t1);
+  --color-texto-2: var(--c-t2);
+  --color-texto-3: var(--c-t3);
+  --color-acento: var(--c-pos);
+  --color-acento-fuerte: var(--c-pos-fill);
+  --color-acento-suave: var(--c-pos-soft);
+  --color-verde: var(--c-pos);
+  --color-rojo: var(--c-neg);
+  --color-aviso: var(--c-warn);
+
+  /* Series de gráficos */
+  --color-serie-local: var(--c-local);
+  --color-serie-visitante: var(--c-visit);
+  --color-serie-xg: var(--c-serie-xg);
+  --color-serie-xga: var(--c-serie-xga);
+
+  /* --- Radios (DISENO §1.4): rounded-ctl (r-sm) · rounded-panel (r-md) · rounded-capa (r-lg) --- */
+  --radius-ctl: 6px;
+  --radius-panel: 10px;
+  --radius-capa: 14px;
+  /* Heredados: rounded-xl (tarjetas) = r-md; rounded-2xl = r-lg. */
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+
+  /* --- Movimiento --- */
+  --ease-fv: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* --- Escala tipográfica (DISENO §1.3): text-display, text-title, … --- */
+  --text-display: 28px;
+  --text-display--line-height: 32px;
+  --text-display--font-weight: 650;
+  --text-display--letter-spacing: -0.02em;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-title--font-weight: 650;
+  --text-title--letter-spacing: -0.015em;
+  --text-heading: 15px;
+  --text-heading--line-height: 20px;
+  --text-heading--font-weight: 600;
+  --text-heading--letter-spacing: -0.005em;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-label: 11px;
+  --text-label--line-height: 14px;
+  --text-label--font-weight: 550;
+  --text-label--letter-spacing: 0.04em;
+  --text-data-hero: 34px;
+  --text-data-hero--line-height: 36px;
+  --text-data-hero--font-weight: 650;
+  --text-data-hero--letter-spacing: -0.03em;
+  --text-data-lg: 22px;
+  --text-data-lg--line-height: 26px;
+  --text-data-lg--font-weight: 600;
+  --text-data-lg--letter-spacing: -0.02em;
+  --text-data-md: 15px;
+  --text-data-md--line-height: 20px;
+  --text-data-md--font-weight: 550;
+  --text-data-sm: 11px;
+  --text-data-sm--line-height: 13px;
+  --text-data-sm--font-weight: 500;
+
+  /* Elevación (sólo claro; en oscuro = escalón de superficie + borde) */
+  --shadow-xs: var(--c-sombra-xs);
+  --shadow-pop: var(--c-sombra-pop);
 }
 
+/* ---------- Tokens · oscuro (defecto) ---------- */
 :root {
   color-scheme: dark;
-  --alto-nav-movil: 4rem;
+  --c-bg: #0a0c0f;
+  --c-s1: #101317;
+  --c-s2: #151920;
+  --c-s3: #1c2129;
+  --c-s4: #252b35;
+  --c-line: #20262f;
+  --c-line-2: #2e3540;
+  --c-t1: #eceef2;
+  --c-t2: #a8b0bc;
+  /* t3 aclarado 2 %: ≥ 4,5:1 también sobre s3 (inputs) — DISENO §5 «contraste AA». */
+  --c-t3: #808995;
+  --c-pos: #3dd598;
+  --c-pos-fill: #15a774;
+  --c-pos-soft: #3dd59826;
+  --c-warn: #f2b544;
+  --c-warn-soft: #f2b54426;
+  --c-neg: #f2735f;
+  --c-neg-fill: #d9574a;
+  --c-neg-soft: #f2735f26;
+  --c-info: #7fa7cc;
+  --c-info-soft: #7fa7cc24;
+  --c-local: #6fa8dc;
+  --c-visit: #e39a55;
+  --c-focus: #3dd598;
+  --c-serie-xg: #3dd598;
+  --c-serie-xga: #f2735f;
+  /* CTA: relleno esmeralda y su texto */
+  --c-cta: #15a774;
+  --c-cta-hover: #1fbb84;
+  --c-on-pos: #04110b;
+  --c-velo: rgb(0 0 0 / 0.55);
+  --c-sombra-xs: 0 0 #0000;
+  --c-sombra-pop: 0 0 #0000;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --t-rapido: 120ms;
+  --t-medio: 180ms;
+  --t-lento: 240ms;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Shell */
+  --alto-cabecera: 52px;
+  --alto-nav-movil: 64px;
+  /* Barra de pestañas pegajosa (ui/Tabs: 44 px + borde 1 px). */
+  --alto-tabs: 45px;
+  --ancho-lateral: 224px;
+  --ancho-max: 1280px;
+}
+
+:root[data-tema="claro"] {
+  /* Texto semántico y t3 oscurecidos 2–7 % respecto a DISENO §1.2: AA (≥ 4,5:1) sobre su
+     fondo -soft también encima del lienzo bg (badges, banda demo). Rellenos y CTA sin cambios. */
+  color-scheme: light;
+  --c-bg: #f3f4f6;
+  --c-s1: #ffffff;
+  --c-s2: #f8f9fa;
+  --c-s3: #eef0f3;
+  --c-s4: #e4e7eb;
+  --c-line: #e2e5e9;
+  --c-line-2: #cbd0d7;
+  --c-t1: #0e1115;
+  --c-t2: #48505c;
+  --c-t3: #666e79;
+  --c-pos: #047454;
+  --c-pos-fill: #059669;
+  --c-pos-soft: #0478571a;
+  --c-warn: #a74d08;
+  --c-warn-soft: #b453091a;
+  --c-neg: #b43c2a;
+  --c-neg-fill: #dc5a47;
+  --c-neg-soft: #c2412d1a;
+  --c-info: #386a93;
+  --c-info-soft: #3a6d981a;
+  --c-local: #2f6da8;
+  --c-visit: #b8621b;
+  --c-focus: #047454;
+  --c-serie-xg: #047857;
+  --c-serie-xga: #c2412d;
+  --c-cta: #047857;
+  --c-cta-hover: #065f46;
+  --c-on-pos: #ffffff;
+  --c-velo: rgb(14 17 21 / 0.4);
+  --c-sombra-xs: 0 1px 2px rgb(16 24 40 / 0.06);
+  --c-sombra-pop: 0 1px 2px rgb(16 24 40 / 0.06), 0 8px 24px -6px rgb(16 24 40 / 0.12);
+}
+
+@media (min-width: 1024px) {
+  :root[data-lateral="plegada"] {
+    --ancho-lateral: 64px;
+  }
 }
 
 @layer base {
   html {
-    background: var(--color-fondo);
-    color: var(--color-texto);
+    background: var(--c-bg);
+    color: var(--c-t1);
     -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
   }
 
   body {
     font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 20px;
     font-feature-settings: "cv11", "ss01";
-  }
-
-  /* Números siempre tabulares en datos */
-  .num {
+    /* Cifras tabulares en toda la interfaz (DISENO §5: «tabular-nums en toda cifra»): fechas,
+       contadores, ventanas U5/U10 y ejes de gráficos alinean igual que tablas y cuotas. */
     font-variant-numeric: tabular-nums;
   }
 
+  /* Cifras tabulares por defecto en datos (DISENO §1.3). */
+  .num,
+  [data-num],
+  table,
+  output,
+  kbd,
+  [class*="text-data-"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Rol `label`: MAYÚSCULAS con tracking (tamaño/peso vienen de --text-label). */
+  .text-label {
+    text-transform: uppercase;
+  }
+
   ::selection {
-    background: color-mix(in oklab, var(--color-acento) 35%, transparent);
+    background: color-mix(in oklab, var(--c-pos) 30%, transparent);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-acento);
+    outline: 2px solid var(--c-focus);
     outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+
+  /* Capas modales nativas (Command Bar, hojas): velo y bloqueo del scroll del fondo. */
+  dialog::backdrop {
+    background: var(--c-velo);
+  }
+  html:has(dialog[open][data-modal]) {
+    overflow: hidden;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -70,18 +291,177 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }
 
 /* Rayado a 45° para apariciones como suplente (codificación secundaria, no sólo color). */
 @utility bg-rayado-verde {
-  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-verde) 28%, transparent) 0 2px, transparent 2px 5px);
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--c-pos-fill) 45%, transparent) 0 2px, transparent 2px 5px);
 }
 @utility bg-rayado-rojo {
-  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-rojo) 26%, transparent) 0 2px, transparent 2px 5px);
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--c-neg-fill) 42%, transparent) 0 2px, transparent 2px 5px);
 }
 @utility bg-rayado-neutro {
-  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-texto-3) 40%, transparent) 0 2px, transparent 2px 5px);
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--c-t3) 40%, transparent) 0 2px, transparent 2px 5px);
+}
+
+/*
+ * Área táctil ≥ 44 px en móvil (DISENO §5) sin cambiar el tamaño visual del control
+ * (chips 36 px, segmentos 40 px, botones sm): un ::after invisible centrado amplía el
+ * objetivo. Dentro de carriles desplazables queda recortado por el propio carril.
+ */
+@utility tactil {
+  @media (max-width: 1023.98px) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+/* Carril desplazable con máscara de borde (sólo máscara, no color). */
+@utility carril {
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    scroll-snap-align: start;
+  }
+}
+@utility mascara-carril {
+  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+}
+@utility mascara-carril-fin {
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+}
+
+/* Elevación de capas flotantes: superficie s2 + borde line-2 (+ sombra neutra sólo en claro). */
+@utility capa-flotante {
+  background: var(--c-s2);
+  border: 1px solid var(--c-line-2);
+  box-shadow: var(--c-sombra-pop);
+}
+
+/* ---------- Animaciones ---------- */
+@keyframes fv-pulso {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes fv-brillo {
+  0% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+@keyframes fv-hoja-arriba {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes fv-hoja-derecha {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes fv-aparece {
+  from {
+    transform: translateY(-4px) scale(0.99);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes fv-fundido {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fv-toast {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@utility animate-pulso {
+  animation: fv-pulso 1.6s var(--curva) infinite;
+}
+@utility animate-esqueleto {
+  animation: fv-brillo 1.6s ease-in-out infinite;
+}
+@utility animate-hoja-arriba {
+  animation: fv-hoja-arriba var(--t-lento) var(--curva);
+}
+@utility animate-hoja-derecha {
+  animation: fv-hoja-derecha var(--t-lento) var(--curva);
+}
+@utility animate-aparece {
+  animation: fv-aparece var(--t-medio) var(--curva);
+}
+@utility animate-fundido {
+  animation: fv-fundido var(--t-medio) var(--curva);
+}
+@utility animate-toast {
+  animation: fv-toast var(--t-medio) var(--curva);
+}
+
+/* Conmutador de tema: el icono visible depende de la preferencia guardada (sin hidratar). */
+.icono-tema {
+  display: none;
+}
+:root:not([data-tema-pref]) .icono-tema-oscuro,
+:root[data-tema-pref="oscuro"] .icono-tema-oscuro,
+:root[data-tema-pref="claro"] .icono-tema-claro,
+:root[data-tema-pref="sistema"] .icono-tema-sistema {
+  display: inline-block;
+}
+
+/* Cambio de tema: sin transiciones durante un fotograma. */
+.sin-transiciones *,
+.sin-transiciones *::before,
+.sin-transiciones *::after {
+  transition: none !important;
 }

@@ -1,41 +1,29 @@
 "use client";
 
 /**
- * Calculadora de valor (PLAN §5.2) reutilizable en fichas de jugador y equipo.
- *  - Sin cuota: p («Estimación del modelo»), cuota justa y cuota mínima con valor.
- *  - Con «Tu cuota» (acepta coma): EV, probabilidad implícita, discrepancia, alertas y
- *    stake recomendado en u y € (editable) según tu banca (localStorage).
- *  - «★ Seguir línea»: modo Partido próximo / Radar fijo + nota opcional.
+ * Calculadora de valor (DISENO §3.3 · PLAN §5.2), reutilizable en fichas de jugador, equipo y
+ * partido. Todo se recalcula en vivo al escribir «Tu cuota» (sin botón calcular):
+ *   p del modelo (héroe) · Cuota justa | Interesa desde · Tu cuota · EV (héroe con color) ·
+ *   barra Casa vs Modelo con discrepancia · chips de alerta · stake (− u +) = € · Hoy x / y u ·
+ *   CTA «★ Guardar en Seguimiento con esta cuota» (o «★ Seguir línea (sin cuota)») que abre la
+ *   hoja única de guardado · factores del modelo plegables · nota +18 siempre visible.
  */
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
-import { IconoAviso, IconoSeguimiento } from "@/components/ui/Iconos";
-import { cx, Insignia, Tarjeta } from "@/components/ui/basicos";
-import { valorUnidadEur } from "@/lib/engine/banca";
+import { useMemo, useState } from "react";
+import { Boton, NumberField, Panel, Stepper, Tooltip } from "@/components/ui";
+import { cx } from "@/components/ui/basicos";
+import { IconoChevronAbajo, IconoInfo, IconoSeguimiento } from "@/components/ui/Iconos";
+import { topeDiarioU, valorUnidadEur } from "@/lib/engine/banca";
 import type { Muestra } from "@/lib/engine/modelo";
-import { calcularValor, probabilidadPush, type Alerta } from "@/lib/engine/valor";
+import { calcularValor, probabilidadPush } from "@/lib/engine/valor";
 import type { RachaVsRealidad } from "@/lib/engine/ventanas";
-import {
-  formatCuota,
-  formatEur,
-  formatEV,
-  formatFechaHora,
-  formatNumero,
-  formatNumeroCompacto,
-  formatPct,
-  formatPuntos,
-  formatU,
-  parseCuota,
-  parseDecimal,
-  parseImporte,
-} from "@/lib/format";
-import { etiquetaTemporada } from "@/lib/temporada";
+import { formatCuota, formatCuotaMinima, formatEur, formatEV, formatNumeroCompacto, formatPct, formatU, parseCuota } from "@/lib/format";
 import { useBanca, useHidratado, useLineasSeguidas } from "@/lib/storage/hooks";
-import { buscarLineaPendiente, LIMITES_LINEA, stakeHoyU, type NuevaLinea } from "@/lib/storage/lineas";
-
-/** Tope del stake manual (igual que el editor de Seguimiento). */
-const STAKE_MAX_U = 100;
+import { buscarLineaPendiente, stakeHoyU, type NuevaLinea } from "@/lib/storage/lineas";
+import { etiquetaTemporada } from "@/lib/temporada";
 import type { ModoSeguimiento } from "@/lib/types";
+import { HojaGuardarLinea, STAKE_MAX_U } from "./HojaGuardarLinea";
+import { BarraCasaModelo, ChipsAlerta, textoMuestraCorta } from "./piezas";
 
 export interface FactorModelo {
   etiqueta: string;
@@ -64,43 +52,33 @@ export interface PropsCalculadora {
   partido: PartidoCalculadora | null;
   /** Título que se guarda con la línea (p. ej. "Nombre · Remates Más de 1,5"). */
   contextoTitulo: string;
-}
-
-const TONO_ALERTA: Record<Alerta["nivel"], { clase: string; etiqueta: string }> = {
-  bloqueo: { clase: "border-rojo/30 bg-rojo/10 text-rojo", etiqueta: "Filtro" },
-  aviso: { clase: "border-aviso/30 bg-aviso/10 text-aviso", etiqueta: "Aviso" },
-  info: { clase: "border-info/30 bg-info/10 text-info", etiqueta: "Info" },
-};
-
-function textoMuestra(m: Muestra): string {
-  const partes = [`${m.partidos} ${m.partidos === 1 ? "partido" : "partidos"}`];
-  if (m.minutos !== null) partes.push(`${formatNumero(m.minutos, 0)} min`);
-  partes.push(etiquetaTemporada(m.temporada));
-  let t = partes.join(" · ");
-  if (m.usa_temporada_anterior) t += ` (+ temp. anterior en el prior: ${m.partidos_temporada_anterior} partidos)`;
-  return t;
+  /** id del panel (ancla para la barra fija móvil). */
+  id?: string;
+  /** Texto de «Tu cuota» controlado desde fuera (barra fija móvil). */
+  cuota?: string;
+  onCuota?: (texto: string) => void;
+  /** Aviso ámbar persistente (p. ej. el gráfico muestra la temporada anterior). */
+  avisoTemporada?: string | null;
+  className?: string;
 }
 
 export function CalculadoraValor(props: PropsCalculadora) {
-  const { titulo, estimacion, factores, racha, objetivo, partido, contextoTitulo } = props;
-  const uid = useId();
+  const { titulo, estimacion, factores, racha, objetivo, partido, contextoTitulo, id, avisoTemporada, className } = props;
   const { banca } = useBanca();
-  const { lineas, agregar } = useLineasSeguidas();
+  const { lineas } = useLineasSeguidas();
   const hidratado = useHidratado();
 
-  const [cuotaTxt, setCuotaTxt] = useState("");
-  const [stakeEdit, setStakeEdit] = useState<{ campo: "u" | "eur"; texto: string } | null>(null);
-  // Los totales de partido sólo tienen sentido ligados a ESE partido (sin radar).
-  const soloPartido = objetivo.tipo_objetivo === "partido";
-  const modoDefecto: ModoSeguimiento = soloPartido || (partido && !partido.empezado) ? "partido" : "radar";
-  const [modo, setModo] = useState<ModoSeguimiento>(modoDefecto);
-  const [nota, setNota] = useState("");
-  const [mensaje, setMensaje] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  const [cuotaInterna, setCuotaInterna] = useState("");
+  const cuotaTxt = props.cuota ?? cuotaInterna;
+  const setCuotaTxt = (t: string) => {
+    if (props.onCuota) props.onCuota(t);
+    else setCuotaInterna(t);
+  };
+  const [stakeEdit, setStakeEdit] = useState<number | null>(null);
+  const [hoja, setHoja] = useState({ abierta: false, n: 0 });
 
   const cuota = parseCuota(cuotaTxt);
-  const cuotaInvalida = cuotaTxt.trim() !== "" && cuota === null;
   const hoyU = hidratado ? stakeHoyU(lineas) : 0;
-
   const pPush =
     estimacion && estimacion.p_mas !== undefined && estimacion.p_menos !== undefined
       ? probabilidadPush(objetivo.linea, estimacion.p_mas, estimacion.p_menos)
@@ -113,30 +91,18 @@ export function CalculadoraValor(props: PropsCalculadora) {
     [estimacion, pPush, cuota, objetivo.mercado, banca, racha, hoyU],
   );
   const unidad = valorUnidadEur(banca);
-
-  // Stake efectivo (recomendado o editado por el usuario)
-  let stakeU: number | null = r?.stake?.u ?? null;
-  let stakeInvalido = false;
-  if (stakeEdit) {
-    // En euros el punto es separador de miles ('1.000' = 1000 €); en unidades, decimal.
-    const n = stakeEdit.campo === "eur" ? parseImporte(stakeEdit.texto) : parseDecimal(stakeEdit.texto);
-    if (n === null || n < 0) stakeInvalido = stakeEdit.texto.trim() !== "";
-    stakeU = n === null || n < 0 ? null : stakeEdit.campo === "u" ? n : unidad > 0 ? n / unidad : null;
-    if (stakeU !== null && (stakeU > STAKE_MAX_U || stakeU * unidad >= LIMITES_LINEA.stake_eur)) {
-      stakeInvalido = true;
-      stakeU = null;
-    }
-  }
-  /** EV absurdo (> +100 %): casi siempre una coma decimal olvidada en la cuota. */
-  const evSospechoso = r?.ev !== null && r?.ev !== undefined && r.ev > 1;
+  const tope = topeDiarioU(banca);
+  const stakeU = r?.cuota != null ? (stakeEdit ?? r.stake?.u ?? 0) : null;
   const stakeEur = stakeU !== null ? Math.round(stakeU * unidad * 100) / 100 : null;
+  /** EV absurdo (> +100 %): casi siempre una coma decimal olvidada en la cuota. */
+  const evSospechoso = r?.ev != null && r.ev > 1;
+  const pc = r ? (r.p_push > 0 && r.p_push < 1 ? r.p / (1 - r.p_push) : r.p) : null;
 
-  const modoEfectivo: ModoSeguimiento = soloPartido ? "partido" : modo === "partido" && (!partido || partido.empezado) ? "radar" : modo;
-  /** No se puede seguir: total de partido cuyo partido ya empezó (o no existe). */
-  const bloqueado = soloPartido && (!partido || partido.empezado);
-  const nueva: NuevaLinea = {
-    modo: modoEfectivo,
-    partido_id: modoEfectivo === "partido" ? (partido?.id ?? null) : null,
+  const soloPartido = objetivo.tipo_objetivo === "partido";
+  const modoDefecto: ModoSeguimiento = soloPartido || (partido && !partido.empezado) ? "partido" : "radar";
+  const base: NuevaLinea = {
+    modo: modoDefecto,
+    partido_id: modoDefecto === "partido" ? (partido?.id ?? null) : null,
     tipo_objetivo: objetivo.tipo_objetivo,
     jugador_id: objetivo.jugador_id ?? null,
     equipo_id: objetivo.equipo_id ?? null,
@@ -144,327 +110,268 @@ export function CalculadoraValor(props: PropsCalculadora) {
     linea: objetivo.linea,
     lado: objetivo.lado ?? "mas",
     p_modelo: estimacion?.p ?? null,
-    cuota_manual: cuota,
-    ev_calculado: r?.ev ?? null,
-    stake_u: cuota !== null ? stakeU : null,
-    stake_eur: cuota !== null ? stakeEur : null,
-    nota: nota.trim() || null,
     contexto: {
       titulo: contextoTitulo,
-      subtitulo: modoEfectivo === "partido" && partido ? partido.titulo : "Radar fijo",
-      fecha_utc: modoEfectivo === "partido" && partido ? partido.fecha_utc : null,
+      subtitulo: modoDefecto === "partido" && partido ? partido.titulo : "Radar fijo",
+      fecha_utc: modoDefecto === "partido" && partido ? partido.fecha_utc : null,
       liga_id: partido?.liga_id ?? null,
       p_push: pPush > 0 ? pPush : null,
     },
   };
-  const existente = hidratado ? buscarLineaPendiente(lineas, nueva) : null;
+  const existente = hidratado ? buscarLineaPendiente(lineas, base) : null;
+  const bloqueado = soloPartido && (!partido || partido.empezado);
 
-  function guardar() {
-    setMensaje(null);
-    if (stakeInvalido) {
-      setMensaje({ tipo: "error", texto: `Revisa el stake: debe ser un número entre 0 y ${STAKE_MAX_U}u.` });
-      return;
-    }
-    try {
-      agregar(nueva);
-      setMensaje({
-        tipo: "ok",
-        texto: modoEfectivo === "partido" ? "Línea guardada para el próximo partido." : "Línea guardada en tu radar fijo.",
-      });
-      setNota("");
-    } catch (e) {
-      setMensaje({ tipo: "error", texto: (e as Error).message || "No se pudo guardar la línea." });
-    }
-  }
-
-  const evTono = r?.ev === null || r?.ev === undefined ? "text-texto" : r.ev >= banca.ev_minimo ? "text-verde" : r.ev > 0 ? "text-aviso" : "text-rojo";
+  const evTono = r?.ev == null ? "text-t1" : r.ev >= banca.ev_minimo ? "text-pos" : r.ev > 0 ? "text-warn" : "text-neg";
+  const ctaPrimario = r?.cuota != null && r.ev !== null && r.ev >= 0;
 
   return (
-    <Tarjeta className="p-4" as="section">
-      <header className="mb-3 flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-texto">Calculadora de valor</h2>
-          <p className="truncate text-xs text-texto-3">{titulo}</p>
-        </div>
+    <Panel
+      id={id}
+      titulo="Calculadora de valor"
+      accion={
         <Link
           href="/seguimiento/banca"
-          className="-my-2 inline-flex min-h-10 shrink-0 items-center text-xs font-medium text-texto-2 underline-offset-2 hover:text-acento hover:underline lg:my-0 lg:min-h-0"
+          className="-mr-2 inline-flex min-h-9 items-center rounded-ctl px-2 text-small font-medium text-t2 transition-colors hover:bg-s3 hover:text-t1 lg:min-h-8"
         >
           Mi banca
         </Link>
-      </header>
+      }
+      className={cx("scroll-mt-[calc(var(--alto-cabecera)+72px)] lg:scroll-mt-8", className)}
+    >
+      {avisoTemporada ? (
+        <p className="mb-4 flex items-start gap-2 rounded-ctl bg-warn-soft px-3 py-2 text-small text-warn">
+          <span className="mt-[5px] size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
+          {avisoTemporada}
+        </p>
+      ) : null}
 
       {!estimacion || !r ? (
-        <p className="text-sm text-texto-2">Sin datos suficientes para estimar esta línea.</p>
+        <div className="rounded-panel border border-dashed border-line-2 px-4 py-6 text-center">
+          <p className="text-body font-medium text-t1">Sin datos suficientes para estimar esta línea</p>
+          <p className="mt-1 text-small text-t3">Hace falta algún partido con estadísticas esta temporada.</p>
+        </div>
       ) : (
-        <>
+        <div className="space-y-5">
           {/* p del modelo */}
-          <div className="rounded-lg bg-superficie-2 p-3">
-            <p className="text-xs font-medium text-texto-3">Estimación del modelo</p>
-            <p className="num mt-0.5 text-3xl font-semibold tracking-tight text-texto">{formatPct(r.p)}</p>
-            <p className="mt-0.5 text-xs text-texto-3">Muestra: {textoMuestra(estimacion.muestra)}</p>
+          <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-label text-t3">Estimación del modelo</p>
+              <p className="min-w-0 truncate text-small text-t2" title={titulo}>
+                {titulo}
+              </p>
+            </div>
+            <div className="mt-1 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+              <p className="text-data-hero whitespace-nowrap text-t1">{formatPct(r.p)}</p>
+              <p className="mb-0.5 flex items-center gap-1 text-small whitespace-nowrap text-t3">
+                <span className="tabular-nums">muestra {textoMuestraCorta(estimacion.muestra)}</span>
+                <Tooltip
+                  lado="izquierda"
+                  texto={
+                    <span className="block max-w-60 text-left">
+                      Probabilidad estimada de que se cumpla la línea
+                      {estimacion.muestra.usa_temporada_anterior
+                        ? `. Con muestra corta, el prior incluye ${estimacion.muestra.partidos_temporada_anterior} partidos de la temporada anterior`
+                        : ""}
+                      {r.p_push > 0.0005 ? `. Línea entera: ${formatPct(r.p_push)} de push (se devuelve el stake); las cuotas ya lo descuentan` : ""}.
+                    </span>
+                  }
+                >
+                  <button
+                    type="button"
+                    aria-label="Sobre la estimación"
+                    className="tactil -m-1.5 inline-flex size-8 items-center justify-center rounded-full text-t3 transition-colors hover:text-t1"
+                  >
+                    <IconoInfo width={15} height={15} />
+                  </button>
+                </Tooltip>
+              </p>
+            </div>
             {r.p_push > 0.0005 ? (
-              <p className="mt-0.5 text-xs text-texto-3">
-                Línea entera: {formatPct(r.p_push)} de empate con la línea (push, se devuelve el stake). EV y cuotas ya lo tienen en cuenta.
+              <p className="mt-1 text-small text-t3">
+                Push {formatPct(r.p_push)} (línea entera: se devuelve el stake).
               </p>
             ) : null}
-            <details className="group mt-2">
-              <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1 text-xs font-medium text-texto-2 hover:text-texto lg:min-h-0 [&::-webkit-details-marker]:hidden">
-                <span className="inline-block transition-transform group-open:rotate-90" aria-hidden="true">
-                  ›
-                </span>{" "}
+          </div>
+
+          {/* Cuota justa | Interesa desde */}
+          <dl className="grid grid-cols-2 divide-x divide-line overflow-hidden rounded-panel border border-line">
+            <div className="px-3.5 py-3">
+              <dt className="text-label text-t3">Cuota justa</dt>
+              <dd className="mt-1 text-data-lg text-t1">{formatCuota(r.cuota_justa)}</dd>
+            </div>
+            <div className="px-3.5 py-3">
+              <dt className="text-label text-t3" title={`Cuota mínima con valor: max(${formatCuota(banca.cuota_minima)}; (1 + ${formatEV(banca.ev_minimo, 0)}) / p)`}>
+                Interesa desde
+              </dt>
+              <dd className="mt-1 text-data-lg text-pos">{formatCuotaMinima(r.cuota_minima_valor)}</dd>
+            </div>
+          </dl>
+
+          {/* Tu cuota */}
+          <div data-tu-cuota>
+            <NumberField
+              etiqueta="Tu cuota"
+              valor={cuotaTxt}
+              onCambio={(t) => {
+                setCuotaTxt(t);
+                setStakeEdit(null);
+              }}
+              parsear={parseCuota}
+              placeholder="p. ej. 1,96"
+              mensajeInvalido="Escribe una cuota decimal entre 1 y 1000 (p. ej. 1,96)."
+              ayuda={r.cuota === null ? "La que ves en tu casa de apuestas. Acepta coma o punto." : undefined}
+            />
+            {evSospechoso ? (
+              <p className="mt-1.5 text-small text-warn">EV por encima del +100 %: ¿has escrito bien la cuota? Usa coma decimal (1,96, no 196).</p>
+            ) : null}
+          </div>
+
+          {/* EV + Casa vs Modelo */}
+          {r.cuota !== null && r.implicita !== null && pc !== null && r.discrepancia !== null ? (
+            <div className="space-y-4" aria-live="polite">
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-label text-t3">EV</p>
+                  <p className={cx("mt-1 text-data-hero transition-colors duration-180", evTono)}>{formatEV(r.ev)}</p>
+                </div>
+                <p className="mb-1 text-right text-small text-t3">
+                  {r.ev !== null && r.ev >= banca.ev_minimo
+                    ? `Supera tu EV mínimo (${formatEV(banca.ev_minimo, 0)})`
+                    : r.ev !== null && r.ev > 0
+                      ? `Por debajo de tu mínimo (${formatEV(banca.ev_minimo, 0)})`
+                      : "Sin valor a esta cuota"}
+                </p>
+              </div>
+              <BarraCasaModelo casa={r.implicita} modelo={pc} discrepancia={r.discrepancia} maxPt={banca.discrepancia_max_pt} />
+            </div>
+          ) : null}
+
+          <ChipsAlerta alertas={r.alertas} banca={banca} />
+
+          {/* Stake */}
+          {r.cuota !== null && stakeU !== null ? (
+            <div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="text-label text-t3" id={id ? `${id}-stake` : undefined}>
+                  Stake
+                </span>
+                <Stepper
+                  etiqueta="Stake"
+                  valor={stakeU}
+                  onCambio={setStakeEdit}
+                  min={0}
+                  max={STAKE_MAX_U}
+                  paso={0.25}
+                  sufijo="u"
+                  tamano="sm"
+                  textoValor={`${formatNumeroCompacto(stakeU, 2)} unidades, ${formatEur(stakeEur)}`}
+                />
+                <span className="text-small text-t2">
+                  = <span className="text-data-md text-t1">{formatEur(stakeEur)}</span>
+                </span>
+
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-small text-t3">
+                <span className="min-w-0">
+                {stakeEdit !== null && r.stake && Math.abs(stakeEdit - r.stake.u) > 1e-9 ? (
+                  <button
+                    type="button"
+                    onClick={() => setStakeEdit(null)}
+                    className="-mx-1 inline-flex min-h-9 items-center rounded-ctl px-1 font-medium text-t2 underline-offset-2 hover:text-t1 hover:underline lg:min-h-0"
+                  >
+                    Volver al recomendado ({formatU(r.stake.u)})
+                  </button>
+                ) : r.stake?.tramo ? (
+                  `Recomendado por tu tramo EV ≥ ${formatEV(r.stake.tramo.ev_min, 0)} · 1u = ${formatEur(unidad)}`
+                ) : r.pasa_filtros ? (
+                  `EV por debajo del primer tramo · 1u = ${formatEur(unidad)}`
+                ) : (
+                  `No pasa tus filtros: stake recomendado 0 · 1u = ${formatEur(unidad)}`
+                )}
+                </span>
+                <span className="shrink-0 tabular-nums" title="Stake de hoy frente a tu tope diario">
+                  Hoy {formatNumeroCompacto(hoyU, 2)} / {formatU(tope)}
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          {/* CTA */}
+          {existente ? (
+            <Link
+              href="/seguimiento"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-ctl bg-pos-soft text-[15px] font-semibold text-pos transition-colors duration-120 hover:bg-pos-soft/70"
+            >
+              <IconoSeguimiento width={18} height={18} fill="currentColor" />
+              Siguiendo · Ver en Seguimiento
+            </Link>
+          ) : (
+            <Boton
+              variante={ctaPrimario ? "primario" : "secundario"}
+              tamano="lg"
+              bloque
+              disabled={!hidratado || bloqueado}
+              aria-haspopup="dialog"
+              icono={<IconoSeguimiento className="shrink-0" />}
+              onClick={() => setHoja((h) => ({ abierta: true, n: h.n + 1 }))}
+            >
+              {r.cuota !== null ? (
+                <>
+                  <span className="min-[400px]:hidden">Guardar con esta cuota</span>
+                  <span className="hidden min-[400px]:inline">Guardar en Seguimiento con esta cuota</span>
+                </>
+              ) : (
+                "Seguir línea (sin cuota)"
+              )}
+            </Boton>
+          )}
+          {bloqueado ? <p className="-mt-3 text-small text-t3">El partido ya ha empezado: este total solo se podía seguir antes del inicio.</p> : null}
+
+          {/* Factores del modelo */}
+          {factores.length ? (
+            <details className="group -mx-4 border-t border-line px-4 pt-1 lg:-mx-5 lg:px-5">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-small font-medium text-t2 transition-colors hover:text-t1 lg:min-h-9 [&::-webkit-details-marker]:hidden">
                 Factores del modelo
+                <IconoChevronAbajo width={16} height={16} className="transition-transform duration-180 group-open:rotate-180" aria-hidden="true" />
               </summary>
-              <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs">
+              <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 pb-1 text-small">
                 {factores.map((f) => (
                   <div key={f.etiqueta} className="contents">
-                    <dt className="text-texto-3" title={f.ayuda}>
+                    <dt className="text-t3">
                       {f.etiqueta}
+                      {f.ayuda ? <span className="block text-[12px] leading-4 text-t3/80">{f.ayuda}</span> : null}
                     </dt>
-                    <dd className="num text-right text-texto-2">{f.valor}</dd>
+                    <dd className="text-right text-t1 tabular-nums">{f.valor}</dd>
                   </div>
                 ))}
               </dl>
               {estimacion.avisos.length ? (
-                <ul className="mt-2 space-y-1 text-xs text-texto-3">
+                <ul className="mt-2 space-y-1 text-small text-t3">
                   {estimacion.avisos.map((a) => (
                     <li key={a}>· {a}</li>
                   ))}
                 </ul>
               ) : null}
+              <p className="mt-2 text-small text-t3">Temporada del modelo: {etiquetaTemporada(estimacion.muestra.temporada)}.</p>
             </details>
-          </div>
-
-          <dl className="mt-3 grid grid-cols-2 gap-2">
-            <div className="rounded-lg border border-borde p-2.5">
-              <dt className="text-xs text-texto-3">Cuota justa</dt>
-              <dd className="num text-lg font-semibold text-texto">{formatCuota(r.cuota_justa)}</dd>
-            </div>
-            <div className="rounded-lg border border-borde p-2.5">
-              <dt className="text-xs text-texto-3" title={`max(${formatCuota(banca.cuota_minima)}; (1 + ${formatEV(banca.ev_minimo, 0)}) / p)`}>
-                Cuota mín. con valor
-              </dt>
-              <dd className="num text-lg font-semibold text-acento">{formatCuota(r.cuota_minima_valor)}</dd>
-            </div>
-          </dl>
-
-          {/* Tu cuota */}
-          <div className="mt-3">
-            <label htmlFor={`${uid}-cuota`} className="mb-1 block text-xs font-medium text-texto-2">
-              Tu cuota
-            </label>
-            <input
-              id={`${uid}-cuota`}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="p. ej. 1,96"
-              value={cuotaTxt}
-              onChange={(e) => {
-                setCuotaTxt(e.target.value);
-                setStakeEdit(null);
-                setMensaje(null);
-              }}
-              aria-invalid={cuotaInvalida}
-              aria-describedby={`${uid}-cuota-ayuda`}
-              className={cx(
-                "num h-10 w-full rounded-lg border bg-superficie-2 px-3 text-base font-semibold text-texto placeholder:font-normal placeholder:text-texto-3",
-                cuotaInvalida ? "border-rojo/60" : "border-borde-fuerte",
-              )}
-            />
-            <p id={`${uid}-cuota-ayuda`} className={cx("mt-1 text-xs", cuotaInvalida ? "text-rojo" : evSospechoso ? "text-aviso" : "text-texto-3")}>
-              {cuotaInvalida
-                ? "Escribe una cuota decimal entre 1 y 1000 (p. ej. 1,96)."
-                : evSospechoso
-                  ? "EV por encima del +100 %: ¿has escrito bien la cuota? Usa coma decimal (1,96, no 196)."
-                  : "La que ves en tu casa de apuestas. Acepta coma decimal."}
-            </p>
-          </div>
-
-          {r.cuota !== null ? (
-            <div aria-live="polite">
-              <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-lg bg-superficie-2 p-2">
-                  <dt className="text-[11px] text-texto-3">EV</dt>
-                  <dd className={cx("num text-base font-semibold", evTono)}>{formatEV(r.ev)}</dd>
-                </div>
-                <div className="rounded-lg bg-superficie-2 p-2">
-                  <dt className="text-[11px] text-texto-3">Implícita</dt>
-                  <dd className="num text-base font-semibold text-texto">{formatPct(r.implicita)}</dd>
-                </div>
-                <div className="rounded-lg bg-superficie-2 p-2">
-                  <dt className="text-[11px] text-texto-3">Discrepancia</dt>
-                  <dd className="num text-base font-semibold text-texto">{formatPuntos(r.discrepancia)}</dd>
-                </div>
-              </dl>
-            </div>
           ) : null}
-
-          {r.alertas.length ? (
-            <ul className="mt-3 space-y-1.5" aria-label="Alertas">
-              {r.alertas.map((a) => (
-                <li key={a.tipo} className={cx("flex gap-2 rounded-lg border px-2.5 py-1.5 text-xs leading-snug", TONO_ALERTA[a.nivel].clase)}>
-                  <IconoAviso width={14} height={14} className="mt-px shrink-0" />
-                  <span>
-                    <strong className="font-semibold">{TONO_ALERTA[a.nivel].etiqueta}: </strong>
-                    <span className="text-texto-2">{a.mensaje}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          {r.cuota !== null && r.stake ? (
-            <fieldset className="mt-3 rounded-lg border border-borde p-3">
-              <legend className="px-1 text-xs font-medium text-texto-2">Stake</legend>
-              <p className="mb-2 text-xs text-texto-3">
-                Recomendado: <span className="num font-semibold text-texto">{formatU(r.stake.u)}</span> ={" "}
-                <span className="num font-semibold text-texto">{formatEur(r.stake.eur)}</span>
-                {r.stake.tramo ? ` (tramo EV ≥ ${formatEV(r.stake.tramo.ev_min, 0)})` : r.pasa_filtros ? " (EV por debajo del primer tramo)" : " (no pasa tus filtros)"}
-                {" · "}1u = {formatEur(unidad)}
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label htmlFor={`${uid}-u`} className="mb-1 block text-[11px] text-texto-3">
-                    Unidades (u)
-                  </label>
-                  <input
-                    id={`${uid}-u`}
-                    type="text"
-                    inputMode="decimal"
-                    value={stakeEdit?.campo === "u" ? stakeEdit.texto : stakeU !== null ? formatNumeroCompacto(stakeU, 2) : ""}
-                    onChange={(e) => setStakeEdit({ campo: "u", texto: e.target.value })}
-                    aria-invalid={stakeInvalido && stakeEdit?.campo === "u"}
-                    aria-describedby={`${uid}-stake-ayuda`}
-                    className="num h-10 lg:h-9 w-full rounded-lg border border-borde-fuerte bg-superficie-2 px-2.5 text-base lg:text-sm text-texto"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={`${uid}-eur`} className="mb-1 block text-[11px] text-texto-3">
-                    Euros (€)
-                  </label>
-                  <input
-                    id={`${uid}-eur`}
-                    type="text"
-                    inputMode="decimal"
-                    value={stakeEdit?.campo === "eur" ? stakeEdit.texto : stakeEur !== null ? formatNumero(stakeEur, 2) : ""}
-                    onChange={(e) => setStakeEdit({ campo: "eur", texto: e.target.value })}
-                    aria-invalid={stakeInvalido && stakeEdit?.campo === "eur"}
-                    aria-describedby={`${uid}-stake-ayuda`}
-                    className="num h-10 lg:h-9 w-full rounded-lg border border-borde-fuerte bg-superficie-2 px-2.5 text-base lg:text-sm text-texto"
-                  />
-                </div>
-              </div>
-              <p id={`${uid}-stake-ayuda`} className={cx("mt-1 text-[11px]", stakeInvalido ? "text-rojo" : "text-texto-3")}>
-                {stakeInvalido
-                  ? `Stake entre 0 y ${STAKE_MAX_U}u (euros con coma decimal; el punto separa miles: 1.000 = mil €).`
-                  : null}
-              </p>
-              {stakeEdit ? (
-                <button
-                  type="button"
-                  onClick={() => setStakeEdit(null)}
-                  className="-my-1 inline-flex min-h-10 items-center text-xs font-medium text-texto-2 hover:text-acento lg:my-0 lg:min-h-0"
-                >
-                  Volver al recomendado
-                </button>
-              ) : null}
-              <p className="mt-2 text-[11px] text-texto-3">
-                Hoy llevas {formatU(hoyU)} de un tope diario de {formatU(r.stake.tope_diario_u)}.
-              </p>
-            </fieldset>
-          ) : null}
-
-          {/* Seguir línea */}
-          <fieldset className="mt-3 border-t border-borde pt-3">
-            <legend className="sr-only">Seguir línea</legend>
-            <div role="radiogroup" aria-label="Modo de seguimiento" className="grid grid-cols-2 gap-1 rounded-lg border border-borde bg-superficie p-0.5">
-              {(
-                [
-                  { m: "partido" as const, t: "Partido próximo", off: !partido || partido.empezado },
-                  { m: "radar" as const, t: "Radar fijo", off: soloPartido },
-                ]
-              ).map((o) => (
-                <label
-                  key={o.m}
-                  className={cx(
-                    "relative flex h-10 lg:h-8 cursor-pointer items-center justify-center rounded-md text-xs font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-acento",
-                    modoEfectivo === o.m ? "bg-superficie-3 text-texto" : "text-texto-2 hover:text-texto",
-                    o.off && "cursor-not-allowed opacity-40",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name={`${uid}-modo`}
-                    value={o.m}
-                    checked={modoEfectivo === o.m}
-                    disabled={o.off}
-                    onChange={() => setModo(o.m)}
-                    className="sr-only"
-                  />
-                  {o.t}
-                </label>
-              ))}
-            </div>
-            <p className="mt-1.5 text-[11px] text-texto-3">
-              {bloqueado
-                ? "El partido ya ha empezado: los totales de partido solo se pueden seguir antes del inicio."
-                : modoEfectivo === "partido" && partido
-                  ? `Se resuelve sola al terminar ${partido.titulo} (${formatFechaHora(partido.fecha_utc)}).`
-                  : "Seguimiento continuo jornada a jornada, sin partido concreto."}
-            </p>
-            <label htmlFor={`${uid}-nota`} className="mt-2 mb-1 block text-[11px] text-texto-3">
-              Nota (opcional)
-            </label>
-            <input
-              id={`${uid}-nota`}
-              type="text"
-              maxLength={200}
-              value={nota}
-              onChange={(e) => setNota(e.target.value)}
-              placeholder="p. ej. rotaciones, clima…"
-              className="h-10 lg:h-9 w-full rounded-lg border border-borde bg-superficie-2 px-2.5 text-base lg:text-sm text-texto placeholder:text-texto-3"
-            />
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {existente ? (
-                <Link
-                  href="/seguimiento"
-                  className="inline-flex h-10 lg:h-9 items-center gap-1.5 rounded-lg border border-acento/40 bg-acento-suave px-3 text-sm font-semibold text-acento hover:bg-acento/20"
-                >
-                  <IconoSeguimiento width={16} height={16} fill="currentColor" />
-                  Siguiendo · ver
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={guardar}
-                  disabled={!hidratado || bloqueado}
-                  className="inline-flex h-10 lg:h-9 items-center gap-1.5 rounded-lg bg-acento px-3 text-sm font-semibold text-fondo transition-colors hover:bg-acento-fuerte disabled:opacity-60"
-                >
-                  <IconoSeguimiento width={16} height={16} />
-                  Seguir línea
-                </button>
-              )}
-              {cuota === null ? <Insignia>Sin cuota: solo seguimiento</Insignia> : null}
-            </div>
-            <p role="status" aria-live="polite" className="mt-2 min-h-4 text-xs">
-              {mensaje ? (
-                <span className={mensaje.tipo === "ok" ? "text-acento" : "text-rojo"}>
-                  {mensaje.texto}{" "}
-                  {mensaje.tipo === "ok" ? (
-                    <Link href="/seguimiento" className="underline underline-offset-2">
-                      Ver Seguimiento
-                    </Link>
-                  ) : null}
-                </span>
-              ) : null}
-            </p>
-          </fieldset>
-        </>
+        </div>
       )}
-      <p className="mt-2 text-[11px] leading-relaxed text-texto-3">
-        Estimación estadística del modelo, no una garantía. +18 · Juega con responsabilidad.
-      </p>
-    </Tarjeta>
+
+      <p className="mt-4 text-small text-t3">Estimación estadística, no garantía · +18 · Juega con responsabilidad.</p>
+
+      {hoja.n > 0 ? (
+        <HojaGuardarLinea
+          key={hoja.n}
+          abierta={hoja.abierta}
+          onCerrar={() => setHoja((h) => ({ ...h, abierta: false }))}
+          base={base}
+          partido={partido}
+          cuotaInicial={cuotaTxt}
+          stakeInicialU={stakeEdit}
+          etiquetaLinea={titulo}
+        />
+      ) : null}
+    </Panel>
   );
 }
