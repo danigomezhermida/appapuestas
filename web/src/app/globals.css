@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/*
+ * Sistema visual: analítica deportiva densa pero legible, tema oscuro por defecto.
+ * Neutros fríos (60 %), superficies escalonadas (30 %) y un único acento esmeralda (10 %).
+ * Estados semánticos: verde (acierto/valor), rojo (fallo), ámbar (aviso), azul (info).
+ * Contraste (sobre --color-fondo): texto 15:1 · texto-2 8:1 · texto-3 5:1 (AA).
+ */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-fondo: #0a0c10;
+  --color-superficie: #11151b;
+  --color-superficie-2: #171c24;
+  --color-superficie-3: #1e2430;
+  --color-borde: #232a35;
+  --color-borde-fuerte: #303948;
+  --color-texto: #e8ebf0;
+  --color-texto-2: #a6afbc;
+  --color-texto-3: #808998;
+  --color-acento: #34d399;
+  --color-acento-fuerte: #10b981;
+  --color-acento-suave: #34d3991f;
+  --color-verde: #4ade80;
+  --color-rojo: #fb7185;
+  --color-aviso: #fbbf24;
+  --color-info: #60a5fa;
+
+  /* Series de gráficos (paleta categórica validada sobre --color-superficie, modo oscuro). */
+  --color-serie-local: #338ced;
+  --color-serie-visitante: #e76624;
+  --color-serie-xg: #00a888;
+  --color-serie-xga: #9887ef;
+}
+
+:root {
+  color-scheme: dark;
+  --alto-nav-movil: 4rem;
+}
+
+@layer base {
+  html {
+    background: var(--color-fondo);
+    color: var(--color-texto);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  /* Números siempre tabulares en datos */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-acento) 35%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Rayado a 45° para apariciones como suplente (codificación secundaria, no sólo color). */
+@utility bg-rayado-verde {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-verde) 28%, transparent) 0 2px, transparent 2px 5px);
+}
+@utility bg-rayado-rojo {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-rojo) 26%, transparent) 0 2px, transparent 2px 5px);
+}
+@utility bg-rayado-neutro {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-texto-3) 40%, transparent) 0 2px, transparent 2px 5px);
+}
