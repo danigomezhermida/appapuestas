@@ -1,0 +1,63 @@
+name: ETL onces
+
+# PLAN §4.2.2 — onces oficiales de los partidos que empiezan en ≤ 60 min.
+# Cada 15 min en las franjas habituales de partido. El cron va en UTC y la ventana de la
+# tarea es [ahora − 15 min, ahora + 60 min], así que la franja debe empezar ~1 h antes del
+# primer saque y puede acabar ~1 h antes del último:
+#   * viernes a lunes 09:00–20:45 UTC. Primer saque: Serie A 12:30 hora italiana =
+#     10:30 UTC en verano (11:30 en invierno) -> once a las ~09:30 UTC. Último saque:
+#     ~20:00–20:45 UTC (LaLiga/Serie A/Championship en invierno).
+#   * martes a jueves 16:00–20:45 UTC (jornadas intersemanales: Championship, LaLiga,
+#     Premier; saques entre ~17:00 y ~20:30 UTC).
+# Cada ejecución sin partidos en ventana termina en segundos y no escribe nada.
+on:
+  schedule:
+    - cron: "*/15 9-20 * * 5,6,0,1"
+    - cron: "*/15 16-20 * * 2,3,4"
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: "Ventana hacia delante en minutos"
+        required: false
+        type: string
+        default: "60"
+      liga:
+        description: "Slug de una liga (vacío = todas las activas)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# Las ejecuciones de onces no se solapan entre sí (si una tarda, la siguiente espera).
+# Usa un grupo distinto de la diaria para que una no cancele a la otra estando en cola;
+# ambas escriben con UPSERT idempotente, así que coincidir en el tiempo es seguro.
+concurrency:
+  group: etl-onces
+  cancel-in-progress: false
+
+jobs:
+  onces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: etl/pyproject.toml
+      - name: Instalar ETL
+        run: pip install ./etl
+      - name: Onces
+        working-directory: etl
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          FOTMOB_EXTRA_HEADERS: ${{ secrets.FOTMOB_EXTRA_HEADERS }}
+          ETL_LOG_FORMAT: json
+          IN_MINUTOS: ${{ inputs.minutos }}
+          IN_LIGA: ${{ inputs.liga }}
+        run: |
+          args=(--minutos "${IN_MINUTOS:-60}")
+          if [ -n "$IN_LIGA" ]; then args+=(--liga "$IN_LIGA"); fi
+          python -m futbol_etl onces "${args[@]}"

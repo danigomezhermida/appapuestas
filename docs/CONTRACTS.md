@@ -8,7 +8,8 @@ cambia las tres: `supabase/migrations`, `etl/futbol_etl/mercados.py`, `web/src/l
 - PK internas: `bigint identity` (`id`). Nunca se exponen IDs del proveedor como PK.
 - `fuente_id` (text, unique) = `'<proveedor>:<id externo>'`, p. ej. `fotmob:47` (liga),
   `fotmob:8650` (equipo), `fotmob:961995` (jugador), `fotmob:4506263` (partido).
-- Árbitros (FotMob no da id): `fotmob:ref:<slug-del-nombre>` (minúsculas, sin acentos, guiones).
+- Árbitros: `fotmob:ref:<id>` usando `content.matchFacts.infoBox.Referee.id` (numérico) cuando existe;
+  sólo si falta, `fotmob:ref:<slug-del-nombre>` (minúsculas, sin acentos, guiones).
 - El ETL hace UPSERT por `fuente_id` en entidades y por PK compuesta en stats.
 
 ## 2. Temporada

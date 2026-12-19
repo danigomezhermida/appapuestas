@@ -1,0 +1,72 @@
+name: ETL diaria
+
+# PLAN §4.2.1 — carga diaria a las 06:30 hora peninsular de invierno.
+# GitHub interpreta el cron SIEMPRE en UTC: 05:30 UTC = 06:30 en invierno (CET, UTC+1)
+# y 07:30 en verano (CEST, UTC+2). Si se quiere 06:30 todo el año, cambiar a "30 4 * * *"
+# al entrar el horario de verano (último domingo de marzo) y volver en octubre.
+# Las ejecuciones programadas pueden retrasarse unos minutos en horas de mucha carga.
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+    inputs:
+      liga:
+        description: "Slug de una liga (vacío = todas las activas)"
+        required: false
+        type: string
+      limite:
+        description: "Máximo de partidos con detalle por liga (vacío = sin límite)"
+        required: false
+        type: string
+      dry_run:
+        description: "Sólo descargar y parsear, sin escribir en la BD"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Nunca dos cargas diarias a la vez; una nueva espera a que acabe la anterior.
+concurrency:
+  group: etl-diaria
+  cancel-in-progress: false
+
+jobs:
+  diaria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: etl/pyproject.toml
+      - name: Instalar ETL
+        run: pip install ./etl
+      - name: Carga diaria
+        working-directory: etl
+        env:
+          # URL del *Session pooler* de Supabase (el host directo es sólo IPv6).
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          FOTMOB_EXTRA_HEADERS: ${{ secrets.FOTMOB_EXTRA_HEADERS }}
+          ETL_LOG_FORMAT: json
+          # Las entradas del formulario pasan por variables de entorno (nunca interpoladas en el script).
+          IN_LIGA: ${{ inputs.liga }}
+          IN_LIMITE: ${{ inputs.limite }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -o pipefail
+          args=()
+          if [ -n "$IN_LIGA" ]; then args+=(--liga "$IN_LIGA"); fi
+          if [ -n "$IN_LIMITE" ]; then args+=(--limit "$IN_LIMITE"); fi
+          if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python -m futbol_etl diaria "${args[@]}" | tee resultado.json
+      - name: Resumen
+        if: always()
+        working-directory: etl
+        run: |
+          if [ -f resultado.json ]; then
+            { echo '### Resultado ETL diaria'; echo '```json'; cat resultado.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi

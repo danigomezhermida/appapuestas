@@ -1,0 +1,277 @@
+{
+ "details": {
+  "id": 87,
+  "type": "league",
+  "name": "LaLiga",
+  "selectedSeason": "2026/2027",
+  "latestSeason": "2026/2027",
+  "shortName": "LaLiga",
+  "country": "ESP",
+  "faqJSONLD": {}
+ },
+ "seostr": "laliga",
+ "QAData": [],
+ "allAvailableSeasons": [
+  "2026/2027",
+  "2025/2026",
+  "2024/2025"
+ ],
+ "tabs": [
+  "overview",
+  "table",
+  "fixtures",
+  "stats"
+ ],
+ "table": [],
+ "overview": {
+  "season": "2026/2027",
+  "leagueOverviewMatches": []
+ },
+ "fixtures": {
+  "allMatches": [
+   {
+    "round": 14,
+    "roundName": 14,
+    "pageUrl": "/matches/x/4800007",
+    "id": "4800007",
+    "home": {
+     "name": "Real Betis",
+     "shortName": "Betis",
+     "id": "8603"
+    },
+    "away": {
+     "name": "Sevilla",
+     "shortName": "Sevilla",
+     "id": "8302"
+    },
+    "status": {
+     "utcTime": "2026-11-30T20:00:00.000Z",
+     "numberOfHomeRedCards": 0,
+     "numberOfAwayRedCards": 0,
+     "finished": true,
+     "started": true,
+     "cancelled": false,
+     "awarded": false,
+     "whoLostOnPenalties": null,
+     "whoLostOnAggregated": "",
+     "scoreStr": "2 - 2",
+     "reason": {
+      "short": "FT",
+      "shortKey": "fulltime_short",
+      "long": "Full-Time",
+      "longKey": "finished"
+     }
+    },
+    "notStarted": false
+   },
+   {
+    "round": 15,
+    "roundName": 15,
+    "pageUrl": "/matches/x/4800005",
+    "id": "4800005",
+    "home": {
+     "name": "Sevilla",
+     "shortName": "Sevilla",
+     "id": "8302"
+    },
+    "away": {
+     "name": "Real Madrid",
+     "shortName": "Real Madrid",
+     "id": "8633"
+    },
+    "status": {
+     "utcTime": "2026-12-06T17:30:00.000Z",
+     "numberOfHomeRedCards": 0,
+     "numberOfAwayRedCards": 0,
+     "finished": true,
+     "started": true,
+     "cancelled": false,
+     "awarded": false,
+     "whoLostOnPenalties": null,
+     "whoLostOnAggregated": "",
+     "scoreStr": "0 - 3",
+     "reason": {
+      "short": "FT",
+      "shortKey": "fulltime_short",
+      "long": "Full-Time",
+      "longKey": "finished"
+     }
+    },
+    "notStarted": false
+   },
+   {
+    "round": 15,
+    "roundName": 15,
+    "pageUrl": "/matches/x/4800006",
+    "id": "4800006",
+    "home": {
+     "name": "Valencia",
+     "shortName": "Valencia",
+     "id": "10267"
+    },
+    "away": {
+     "name": "Real Betis",
+     "shortName": "Betis",
+     "id": "8603"
+    },
+    "status": {
+     "utcTime": "2026-12-07T18:00:00.000Z",
+     "numberOfHomeRedCards": 0,
+     "numberOfAwayRedCards": 0,
+     "finished": false,
+     "started": false,
+     "cancelled": true,
+     "awarded": false,
+     "whoLostOnPenalties": null,
+     "whoLostOnAggregated": "",
+     "reason": {
+      "short": "PP",
+      "shortKey": "postponed_short",
+      "long": "Postponed",
+      "longKey": "postponed"
+     }
+    },
+    "notStarted": true
+   },
+   {
+    "round": 16,
+    "roundName": 16,
+    "pageUrl": "/matches/x/4800001",
+    "id": "4800001",
+    "home": {
+     "name": "Real Madrid",
+     "shortName": "Real Madrid",
+     "id": "8633"
+    },
+    "away": {
+     "name": "Barcelona",
+     "shortName": "Barcelona",
+     "id": "8634"
+    },
+    "status": {
+     "utcTime": "2026-12-13T20:00:00.000Z",
+     "numberOfHomeRedCards": 0,
+     "numberOfAwayRedCards": 0,
+     "finished": true,
+     "started": true,
+     "cancelled": false,
+     "awarded": false,
+     "whoLostOnPenalties": null,
+     "whoLostOnAggregated": "",
+     "scoreStr": "2 - 1",
+     "reason": {
+      "short": "FT",
+      "shortKey": "fulltime_short",
+      "long": "Full-Time",
+      "longKey": "finished"
+     }
+    },
+    "notStarted": false
+   },
+   {
+    "round": 16,
+    "roundName": 16,
+    "pageUrl": "/matches/x/4800002",
+    "id": "4800002",
+    "home": {
+     "name": "Atletico Madrid",
+     "shortName": "Atletico",
+     "id": "9906"
+    },
+    "away": {
+     "name": "Sevilla",
+     "shortName": "Sevilla",
+     "id": "8302"
+    },
+    "status": {
+     "utcTime": "2026-12-14T15:15:00.000Z",
+     "numberOfHomeRedCards": 0,
+     "numberOfAwayRedCards": 0,
+     "finished": true,
+     "started": true,
+     "cancelled": false,
+     "awarded": false,
+     "whoLostOnPenalties": null,
+     "whoLostOnAggregated": "",
+     "scoreStr": "1 - 1",
+     "reason": {
+      "short": "FT",
+      "shortKey": "fulltime_short",
+      "long": "Full-Time",
+      "longKey": "finished"
+     }
+    },
+    "notStarted": false
+   },
+   {
+    "round": 17,
+    "roundName": 17,
+    "pageUrl": "/matches/x/4800003",
+    "id": "4800003",
+    "home": {
+     "name": "Barcelona",
+     "shortName": "Barcelona",
+     "id": "8634"
+    },
+    "away": {
+     "name": "Atletico Madrid",
+     "shortName": "Atletico",
+     "id": "9906"
+    },
+    "status": {
+     "utcTime": "2026-12-20T20:00:00.000Z",
+     "numberOfHomeRedCards": 0,
+     "numberOfAwayRedCards": 0,
+     "finished": false,
+     "started": false,
+     "cancelled": false,
+     "awarded": false,
+     "whoLostOnPenalties": null,
+     "whoLostOnAggregated": ""
+    },
+    "notStarted": true
+   },
+   {
+    "round": 18,
+    "roundName": 18,
+    "pageUrl": "/matches/x/4800004",
+    "id": "4800004",
+    "home": {
+     "name": "Real Betis",
+     "shortName": "Betis",
+     "id": "8603"
+    },
+    "away": {
+     "name": "Valencia",
+     "shortName": "Valencia",
+     "id": "10267"
+    },
+    "status": {
+     "utcTime": "2027-01-10T15:00:00.000Z",
+     "numberOfHomeRedCards": 0,
+     "numberOfAwayRedCards": 0,
+     "finished": false,
+     "started": false,
+     "cancelled": false,
+     "awarded": false,
+     "whoLostOnPenalties": null,
+     "whoLostOnAggregated": ""
+    },
+    "notStarted": true
+   },
+   {
+    "round": 18,
+    "id": "4800099",
+    "home": {
+     "name": "Valencia",
+     "id": "10267"
+    },
+    "status": {}
+   }
+  ],
+  "firstUnplayedMatch": {
+   "firstRoundWithUnplayedMatch": 17
+  }
+ },
+ "stats": {}
+}

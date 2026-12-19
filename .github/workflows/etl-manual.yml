@@ -1,0 +1,75 @@
+name: ETL manual (backfill / seed / migrar)
+
+# Tareas puntuales lanzadas a mano desde la pestaña Actions.
+on:
+  workflow_dispatch:
+    inputs:
+      comando:
+        description: "Tarea a ejecutar"
+        required: true
+        type: choice
+        options:
+          - backfill
+          - seed
+          - migrar
+          - resolver
+      temporada:
+        description: "Temporada para backfill (p. ej. 2025-26)"
+        required: false
+        type: string
+      liga:
+        description: "Slug de una liga (vacío = todas las activas)"
+        required: false
+        type: string
+      limite:
+        description: "Máximo de partidos por liga (backfill reanudable por tandas)"
+        required: false
+        type: string
+      dry_run:
+        description: "Sin escribir en la BD"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Comparte grupo con la diaria: un backfill largo y la diaria no corren a la vez.
+concurrency:
+  group: etl-diaria
+  cancel-in-progress: false
+
+jobs:
+  manual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: etl/pyproject.toml
+      - name: Instalar ETL
+        run: pip install ./etl
+      - name: Ejecutar
+        working-directory: etl
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          FOTMOB_EXTRA_HEADERS: ${{ secrets.FOTMOB_EXTRA_HEADERS }}
+          ETL_LOG_FORMAT: json
+          IN_COMANDO: ${{ inputs.comando }}
+          IN_TEMPORADA: ${{ inputs.temporada }}
+          IN_LIGA: ${{ inputs.liga }}
+          IN_LIMITE: ${{ inputs.limite }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [ "$IN_COMANDO" = "backfill" ]; then
+            if [ -z "$IN_TEMPORADA" ]; then echo "::error::backfill necesita una temporada"; exit 1; fi
+            args+=(--temporada "$IN_TEMPORADA")
+          fi
+          if [ -n "$IN_LIGA" ]; then args+=(--liga "$IN_LIGA"); fi
+          if [ -n "$IN_LIMITE" ]; then args+=(--limit "$IN_LIMITE"); fi
+          if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python -m futbol_etl "$IN_COMANDO" "${args[@]}"

@@ -1,0 +1,5206 @@
+{
+ "general": {
+  "matchId": "4800001",
+  "matchName": "Real Madrid-vs-Barcelona",
+  "matchRound": "16",
+  "teamColors": {
+   "darkMode": {},
+   "lightMode": {}
+  },
+  "leagueId": 87,
+  "leagueName": "LaLiga",
+  "leagueRoundName": "Round 16",
+  "parentLeagueId": 87,
+  "countryCode": "ESP",
+  "parentLeagueName": "LaLiga",
+  "parentLeagueSeason": "2026/2027",
+  "parentLeagueTournamentId": 27233,
+  "homeTeam": {
+   "name": "Real Madrid",
+   "id": 8633
+  },
+  "awayTeam": {
+   "name": "Barcelona",
+   "id": 8634
+  },
+  "coverageLevel": "fullStats",
+  "matchTimeUTC": "Sun, Dec 13, 2026, 20:00 UTC",
+  "matchTimeUTCDate": "2026-12-13T20:00:00.000Z",
+  "started": true,
+  "finished": true
+ },
+ "header": {
+  "teams": [
+   {
+    "name": "Real Madrid",
+    "id": 8633,
+    "imageUrl": "https://images.fotmob.com/image_resources/logo/teamlogo/8633.png",
+    "pageUrl": "/teams/8633/overview/x",
+    "fifaRank": null,
+    "score": 2
+   },
+   {
+    "name": "Barcelona",
+    "id": 8634,
+    "imageUrl": "https://images.fotmob.com/image_resources/logo/teamlogo/8634.png",
+    "pageUrl": "/teams/8634/overview/x",
+    "fifaRank": null,
+    "score": 1
+   }
+  ],
+  "status": {
+   "utcTime": "2026-12-13T20:00:00.000Z",
+   "numberOfHomeRedCards": 0,
+   "numberOfAwayRedCards": 0,
+   "finished": true,
+   "started": true,
+   "cancelled": false,
+   "awarded": false,
+   "whoLostOnPenalties": null,
+   "whoLostOnAggregated": "",
+   "scoreStr": "2 - 1",
+   "reason": {
+    "short": "FT",
+    "shortKey": "fulltime_short",
+    "long": "Full-Time",
+    "longKey": "finished"
+   }
+  },
+  "events": {
+   "homeTeamGoals": {
+    "Vinícius Júnior": [
+     {}
+    ],
+    "Mbappé": [
+     {}
+    ]
+   },
+   "awayTeamGoals": {
+    "Lewandowski": [
+     {}
+    ]
+   }
+  }
+ },
+ "nav": [
+  "matchfacts",
+  "stats",
+  "lineup",
+  "h2h"
+ ],
+ "ongoing": false,
+ "hasPendingVAR": false,
+ "content": {
+  "matchFacts": {
+   "matchId": 4800001,
+   "highlights": null,
+   "playerOfTheMatch": {
+    "id": 701154,
+    "name": {
+     "fullName": "Kylian Mbappé"
+    },
+    "rating": {
+     "num": "8.4"
+    }
+   },
+   "events": {
+    "ongoing": false,
+    "events": [
+     {
+      "reactKey": "g231018424",
+      "timeStr": 23,
+      "type": "Goal",
+      "time": 23,
+      "overloadTime": null,
+      "eventId": 1023,
+      "player": {
+       "id": 1018424,
+       "name": "Vinícius Júnior",
+       "profileUrl": "/players/1018424/x"
+      },
+      "homeScore": 1,
+      "awayScore": 0,
+      "nameStr": "Vinícius Júnior",
+      "isHome": true,
+      "ownGoal": null,
+      "goalDescription": null,
+      "goalDescriptionKey": null,
+      "isPenaltyShootoutEvent": false,
+      "newScore": [
+       1,
+       0
+      ],
+      "assistPlayerId": 1096353,
+      "assistInput": "assist by Jude Bellingham",
+      "assistStr": "assist by Jude Bellingham"
+     },
+     {
+      "reactKey": "c30948153",
+      "timeStr": 30,
+      "type": "Card",
+      "time": 30,
+      "overloadTime": null,
+      "player": {
+       "id": 948153,
+       "name": "Aurélien Tchouaméni"
+      },
+      "card": "Yellow",
+      "cardDescription": null,
+      "isHome": true,
+      "nameStr": "Aurélien Tchouaméni",
+      "isPenaltyShootoutEvent": false
+     },
+     {
+      "reactKey": "g381100011",
+      "timeStr": 38,
+      "type": "Goal",
+      "time": 38,
+      "overloadTime": null,
+      "eventId": 1038,
+      "player": {
+       "id": 1100011,
+       "name": "Robert Lewandowski",
+       "profileUrl": "/players/1100011/x"
+      },
+      "homeScore": 1,
+      "awayScore": 1,
+      "nameStr": "Robert Lewandowski",
+      "isHome": false,
+      "ownGoal": null,
+      "goalDescription": "Penalty",
+      "goalDescriptionKey": "penalty",
+      "isPenaltyShootoutEvent": false,
+      "newScore": [
+       1,
+       1
+      ]
+     },
+     {
+      "type": "AddedTime",
+      "time": 45,
+      "minutesAddedStr": "+2",
+      "minutesAddedInput": 2
+     },
+     {
+      "type": "Half",
+      "time": 45,
+      "halfStrShort": "HT",
+      "halfStrKey": "halftime_short",
+      "homeScore": 1,
+      "awayScore": 1
+     },
+     {
+      "reactKey": "c501100003",
+      "timeStr": 50,
+      "type": "Card",
+      "time": 50,
+      "overloadTime": null,
+      "player": {
+       "id": 1100003,
+       "name": "Ronald Araújo"
+      },
+      "card": "Yellow",
+      "cardDescription": null,
+      "isHome": false,
+      "nameStr": "Ronald Araújo",
+      "isPenaltyShootoutEvent": false
+     },
+     {
+      "reactKey": "c601100006",
+      "timeStr": 60,
+      "type": "Card",
+      "time": 60,
+      "overloadTime": null,
+      "player": {
+       "id": 1100006,
+       "name": "Frenkie de Jong"
+      },
+      "card": "Yellow",
+      "cardDescription": null,
+      "isHome": false,
+      "nameStr": "Frenkie de Jong",
+      "isPenaltyShootoutEvent": false
+     },
+     {
+      "type": "Substitution",
+      "time": 70,
+      "isHome": true,
+      "swap": [
+       {
+        "name": "Rodrygo",
+        "id": "1280500"
+       },
+       {
+        "name": "Arda Güler",
+        "id": "1150418"
+       }
+      ],
+      "isPenaltyShootoutEvent": false
+     },
+     {
+      "reactKey": "g71701154",
+      "timeStr": 71,
+      "type": "Goal",
+      "time": 71,
+      "overloadTime": null,
+      "eventId": 1071,
+      "player": {
+       "id": 701154,
+       "name": "Kylian Mbappé",
+       "profileUrl": "/players/701154/x"
+      },
+      "homeScore": 2,
+      "awayScore": 1,
+      "nameStr": "Kylian Mbappé",
+      "isHome": true,
+      "ownGoal": null,
+      "goalDescription": null,
+      "goalDescriptionKey": null,
+      "isPenaltyShootoutEvent": false,
+      "newScore": [
+       2,
+       1
+      ],
+      "assistPlayerId": 1032397,
+      "assistInput": "assist by Federico Valverde",
+      "assistStr": "assist by Federico Valverde"
+     },
+     {
+      "type": "Substitution",
+      "time": 75,
+      "isHome": false,
+      "swap": [
+       {
+        "name": "Ferran Torres",
+        "id": "1100012"
+       },
+       {
+        "name": "Gavi",
+        "id": "1100008"
+       }
+      ],
+      "isPenaltyShootoutEvent": false
+     },
+     {
+      "type": "Substitution",
+      "time": 75,
+      "isHome": false,
+      "swap": [
+       {
+        "name": "Dani Olmo",
+        "id": "1100013"
+       },
+       {
+        "name": "Raphinha",
+        "id": "1100010"
+       }
+      ],
+      "isPenaltyShootoutEvent": false
+     },
+     {
+      "reactKey": "c771032397",
+      "timeStr": 77,
+      "type": "Card",
+      "time": 77,
+      "overloadTime": null,
+      "player": {
+       "id": 1032397,
+       "name": "Federico Valverde"
+      },
+      "card": "Yellow",
+      "cardDescription": null,
+      "isHome": true,
+      "nameStr": "Federico Valverde",
+      "isPenaltyShootoutEvent": false
+     },
+     {
+      "reactKey": "c801100003",
+      "timeStr": 80,
+      "type": "Card",
+      "time": 80,
+      "overloadTime": null,
+      "player": {
+       "id": 1100003,
+       "name": "Ronald Araújo"
+      },
+      "card": "YellowRed",
+      "cardDescription": null,
+      "isHome": false,
+      "nameStr": "Ronald Araújo",
+      "isPenaltyShootoutEvent": false
+     },
+     {
+      "type": "Substitution",
+      "time": 82,
+      "isHome": true,
+      "swap": [
+       {
+        "name": "Brahim Díaz",
+        "id": "1500001"
+       },
+       {
+        "name": "Vinícius Júnior",
+        "id": "1018424"
+       }
+      ],
+      "isPenaltyShootoutEvent": false
+     },
+     {
+      "type": "Substitution",
+      "time": 88,
+      "isHome": true,
+      "swap": [
+       {
+        "name": "Dani Ceballos",
+        "id": "1500002"
+       },
+       {
+        "name": "Jude Bellingham",
+        "id": "1096353"
+       }
+      ],
+      "isPenaltyShootoutEvent": false
+     },
+     {
+      "type": "Half",
+      "time": 90,
+      "halfStrShort": "FT",
+      "halfStrKey": "fulltime_short",
+      "homeScore": 2,
+      "awayScore": 1
+     }
+    ],
+    "eventTypes": [
+     "Goal",
+     "Card",
+     "Substitution",
+     "Half",
+     "AddedTime"
+    ]
+   },
+   "infoBox": {
+    "legInfo": null,
+    "Match Date": {
+     "utcTime": "2026-12-13T20:00:00.000Z",
+     "isDateCorrect": true
+    },
+    "Tournament": {
+     "id": 87,
+     "parentLeagueId": 87,
+     "link": "/leagues/87/overview/laliga",
+     "leagueName": "LaLiga",
+     "roundName": "16"
+    },
+    "Stadium": {
+     "name": "Estadio",
+     "city": "Madrid",
+     "country": "Spain",
+     "lat": 40.45,
+     "long": -3.69,
+     "capacity": 81044
+    },
+    "Attendance": 78012,
+    "Referee": {
+     "imgUrl": "https://images.fotmob.com/image_resources/logo/teamlogo/esp.png",
+     "text": "José María Sánchez Martínez",
+     "countryCode": "ESP",
+     "country": "Spain",
+     "id": 1001000001
+    }
+   },
+   "teamForm": [
+    [],
+    []
+   ],
+   "insights": []
+  },
+  "liveticker": {
+   "langs": "es,en",
+   "teams": [
+    "Real Madrid",
+    "Barcelona"
+   ]
+  },
+  "superLiveTicker": null,
+  "buzz": null,
+  "stats": {
+   "Ede": null,
+   "Periods": {
+    "All": {
+     "stats": [
+      {
+       "title": "Top stats",
+       "key": "top_stats",
+       "stats": [
+        {
+         "title": "Ball possession",
+         "key": "BallPossesion",
+         "stats": [
+          58,
+          42
+         ],
+         "type": "graph",
+         "highlighted": "home"
+        },
+        {
+         "title": "Expected goals (xG)",
+         "key": "expected_goals",
+         "stats": [
+          "2.31",
+          "1.12"
+         ],
+         "type": "text",
+         "highlighted": "home",
+         "rawStats": [
+          {
+           "value": 2.31
+          },
+          {
+           "value": 1.12
+          }
+         ]
+        },
+        {
+         "title": "Total shots",
+         "key": "total_shots",
+         "stats": [
+          15,
+          9
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Big chances",
+         "key": "big_chance",
+         "stats": [
+          2,
+          1
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Accurate passes",
+         "key": "accurate_passes",
+         "stats": [
+          "455 (88%)",
+          "320 (82%)"
+         ],
+         "type": "text",
+         "highlighted": "home",
+         "rawStats": [
+          {
+           "value": 455
+          },
+          {
+           "value": 320
+          }
+         ]
+        },
+        {
+         "title": "Fouls committed",
+         "key": "fouls",
+         "stats": [
+          12,
+          14
+         ],
+         "type": "text",
+         "highlighted": "away"
+        },
+        {
+         "title": "Corners",
+         "key": "corners",
+         "stats": [
+          7,
+          4
+         ],
+         "type": "text",
+         "highlighted": "home"
+        }
+       ]
+      },
+      {
+       "title": "Shots",
+       "key": "shots",
+       "stats": [
+        {
+         "title": "Shots",
+         "key": "shots",
+         "stats": [
+          null,
+          null
+         ],
+         "type": "title"
+        },
+        {
+         "title": "Total shots",
+         "key": "total_shots",
+         "stats": [
+          15,
+          9
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Shots on target",
+         "key": "ShotsOnTarget",
+         "stats": [
+          6,
+          3
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Shots off target",
+         "key": "ShotsOffTarget",
+         "stats": [
+          9,
+          6
+         ],
+         "type": "text",
+         "highlighted": "home"
+        }
+       ]
+      },
+      {
+       "title": "Discipline",
+       "key": "discipline",
+       "stats": [
+        {
+         "title": "Yellow cards",
+         "key": "yellow_cards",
+         "stats": [
+          2,
+          3
+         ],
+         "type": "text",
+         "highlighted": "away"
+        },
+        {
+         "title": "Red cards",
+         "key": "red_cards",
+         "stats": [
+          0,
+          1
+         ],
+         "type": "text",
+         "highlighted": "away"
+        }
+       ]
+      }
+     ]
+    },
+    "FirstHalf": {
+     "stats": [
+      {
+       "title": "Top stats",
+       "key": "top_stats",
+       "stats": [
+        {
+         "title": "Ball possession",
+         "key": "BallPossesion",
+         "stats": [
+          55,
+          45
+         ],
+         "type": "graph",
+         "highlighted": "home"
+        },
+        {
+         "title": "Expected goals (xG)",
+         "key": "expected_goals",
+         "stats": [
+          "0.98",
+          "0.91"
+         ],
+         "type": "text",
+         "highlighted": "home",
+         "rawStats": [
+          {
+           "value": 0.98
+          },
+          {
+           "value": 0.91
+          }
+         ]
+        },
+        {
+         "title": "Total shots",
+         "key": "total_shots",
+         "stats": [
+          7,
+          5
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Big chances",
+         "key": "big_chance",
+         "stats": [
+          2,
+          1
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Accurate passes",
+         "key": "accurate_passes",
+         "stats": [
+          "455 (88%)",
+          "320 (82%)"
+         ],
+         "type": "text",
+         "highlighted": "home",
+         "rawStats": [
+          {
+           "value": 455
+          },
+          {
+           "value": 320
+          }
+         ]
+        },
+        {
+         "title": "Fouls committed",
+         "key": "fouls",
+         "stats": [
+          5,
+          6
+         ],
+         "type": "text",
+         "highlighted": "away"
+        },
+        {
+         "title": "Corners",
+         "key": "corners",
+         "stats": [
+          3,
+          2
+         ],
+         "type": "text",
+         "highlighted": "home"
+        }
+       ]
+      },
+      {
+       "title": "Shots",
+       "key": "shots",
+       "stats": [
+        {
+         "title": "Shots",
+         "key": "shots",
+         "stats": [
+          null,
+          null
+         ],
+         "type": "title"
+        },
+        {
+         "title": "Total shots",
+         "key": "total_shots",
+         "stats": [
+          7,
+          5
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Shots on target",
+         "key": "ShotsOnTarget",
+         "stats": [
+          3,
+          2
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Shots off target",
+         "key": "ShotsOffTarget",
+         "stats": [
+          4,
+          3
+         ],
+         "type": "text",
+         "highlighted": "home"
+        }
+       ]
+      },
+      {
+       "title": "Discipline",
+       "key": "discipline",
+       "stats": [
+        {
+         "title": "Yellow cards",
+         "key": "yellow_cards",
+         "stats": [
+          1,
+          0
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Red cards",
+         "key": "red_cards",
+         "stats": [
+          0,
+          0
+         ],
+         "type": "text",
+         "highlighted": "away"
+        }
+       ]
+      }
+     ]
+    },
+    "SecondHalf": {
+     "stats": [
+      {
+       "title": "Top stats",
+       "key": "top_stats",
+       "stats": [
+        {
+         "title": "Ball possession",
+         "key": "BallPossesion",
+         "stats": [
+          61,
+          39
+         ],
+         "type": "graph",
+         "highlighted": "home"
+        },
+        {
+         "title": "Expected goals (xG)",
+         "key": "expected_goals",
+         "stats": [
+          "1.33",
+          "0.21"
+         ],
+         "type": "text",
+         "highlighted": "home",
+         "rawStats": [
+          {
+           "value": 1.33
+          },
+          {
+           "value": 0.21
+          }
+         ]
+        },
+        {
+         "title": "Total shots",
+         "key": "total_shots",
+         "stats": [
+          8,
+          4
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Big chances",
+         "key": "big_chance",
+         "stats": [
+          2,
+          1
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Accurate passes",
+         "key": "accurate_passes",
+         "stats": [
+          "455 (88%)",
+          "320 (82%)"
+         ],
+         "type": "text",
+         "highlighted": "home",
+         "rawStats": [
+          {
+           "value": 455
+          },
+          {
+           "value": 320
+          }
+         ]
+        },
+        {
+         "title": "Fouls committed",
+         "key": "fouls",
+         "stats": [
+          7,
+          8
+         ],
+         "type": "text",
+         "highlighted": "away"
+        },
+        {
+         "title": "Corners",
+         "key": "corners",
+         "stats": [
+          4,
+          2
+         ],
+         "type": "text",
+         "highlighted": "home"
+        }
+       ]
+      },
+      {
+       "title": "Shots",
+       "key": "shots",
+       "stats": [
+        {
+         "title": "Shots",
+         "key": "shots",
+         "stats": [
+          null,
+          null
+         ],
+         "type": "title"
+        },
+        {
+         "title": "Total shots",
+         "key": "total_shots",
+         "stats": [
+          8,
+          4
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Shots on target",
+         "key": "ShotsOnTarget",
+         "stats": [
+          3,
+          1
+         ],
+         "type": "text",
+         "highlighted": "home"
+        },
+        {
+         "title": "Shots off target",
+         "key": "ShotsOffTarget",
+         "stats": [
+          5,
+          3
+         ],
+         "type": "text",
+         "highlighted": "home"
+        }
+       ]
+      },
+      {
+       "title": "Discipline",
+       "key": "discipline",
+       "stats": [
+        {
+         "title": "Yellow cards",
+         "key": "yellow_cards",
+         "stats": [
+          1,
+          3
+         ],
+         "type": "text",
+         "highlighted": "away"
+        },
+        {
+         "title": "Red cards",
+         "key": "red_cards",
+         "stats": [
+          0,
+          1
+         ],
+         "type": "text",
+         "highlighted": "away"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "shotmap": {
+   "shots": [],
+   "Periods": {}
+  },
+  "lineup": {
+   "matchId": 4800001,
+   "lineupType": "standard",
+   "availableFilters": [
+    "rating",
+    "goals"
+   ],
+   "homeTeam": {
+    "id": 8633,
+    "name": "Real Madrid",
+    "rating": null,
+    "formation": "4-3-3",
+    "starters": [
+     {
+      "id": 192279,
+      "age": 27,
+      "name": "Thibaut Courtois",
+      "firstName": "Thibaut",
+      "lastName": "Courtois",
+      "shirtNumber": "1",
+      "usualPlayingPositionId": 0,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 11
+     },
+     {
+      "id": 1068090,
+      "age": 27,
+      "name": "Dani Carvajal",
+      "firstName": "Dani",
+      "lastName": "Carvajal",
+      "shirtNumber": "2",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 32
+     },
+     {
+      "id": 1235463,
+      "age": 27,
+      "name": "Éder Militão",
+      "firstName": "Éder",
+      "lastName": "Militão",
+      "shirtNumber": "3",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 34
+     },
+     {
+      "id": 1013016,
+      "age": 27,
+      "name": "Antonio Rüdiger",
+      "firstName": "Antonio",
+      "lastName": "Rüdiger",
+      "shirtNumber": "22",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 36
+     },
+     {
+      "id": 761935,
+      "age": 27,
+      "name": "Ferland Mendy",
+      "firstName": "Ferland",
+      "lastName": "Mendy",
+      "shirtNumber": "23",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 38
+     },
+     {
+      "id": 948153,
+      "age": 27,
+      "name": "Aurélien Tchouaméni",
+      "firstName": "Aurélien",
+      "lastName": "Tchouaméni",
+      "shirtNumber": "14",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [
+        {
+         "type": "yellowCard"
+        }
+       ],
+       "substitutionEvents": []
+      },
+      "positionId": 64
+     },
+     {
+      "id": 1032397,
+      "age": 27,
+      "name": "Federico Valverde",
+      "firstName": "Federico",
+      "lastName": "Valverde",
+      "shirtNumber": "8",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [
+        {
+         "type": "yellowCard"
+        },
+        {
+         "type": "assist"
+        }
+       ],
+       "substitutionEvents": []
+      },
+      "positionId": 66
+     },
+     {
+      "id": 1096353,
+      "age": 27,
+      "name": "Jude Bellingham",
+      "firstName": "Jude",
+      "lastName": "Bellingham",
+      "shirtNumber": "5",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [
+        {
+         "type": "assist"
+        }
+       ],
+       "substitutionEvents": [
+        {
+         "time": 88,
+         "type": "subOut",
+         "reason": "Tactical"
+        }
+       ]
+      },
+      "positionId": 85
+     },
+     {
+      "id": 1150418,
+      "age": 27,
+      "name": "Arda Güler",
+      "firstName": "Arda",
+      "lastName": "Güler",
+      "shirtNumber": "15",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": [
+        {
+         "time": 70,
+         "type": "subOut",
+         "reason": "Tactical"
+        }
+       ]
+      },
+      "positionId": 82
+     },
+     {
+      "id": 1018424,
+      "age": 27,
+      "name": "Vinícius Júnior",
+      "firstName": "Vinícius",
+      "lastName": "Júnior",
+      "shirtNumber": "7",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [
+        {
+         "type": "goal"
+        }
+       ],
+       "substitutionEvents": [
+        {
+         "time": 82,
+         "type": "subOut",
+         "reason": "Tactical"
+        }
+       ]
+      },
+      "positionId": 87
+     },
+     {
+      "id": 701154,
+      "age": 27,
+      "name": "Kylian Mbappé",
+      "firstName": "Kylian",
+      "lastName": "Mbappé",
+      "shirtNumber": "9",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [
+        {
+         "type": "goal"
+        }
+       ],
+       "substitutionEvents": []
+      },
+      "positionId": 115
+     }
+    ],
+    "coach": {
+     "id": 1,
+     "name": "Entrenador",
+     "primaryTeamId": 8633
+    },
+    "subs": [
+     {
+      "id": 1280500,
+      "age": 27,
+      "name": "Rodrygo",
+      "firstName": "Rodrygo",
+      "lastName": "Rodrygo",
+      "shirtNumber": "11",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": [
+        {
+         "time": 70,
+         "type": "subIn",
+         "reason": "Tactical"
+        }
+       ]
+      }
+     },
+     {
+      "id": 1500001,
+      "age": 27,
+      "name": "Brahim Díaz",
+      "firstName": "Brahim",
+      "lastName": "Díaz",
+      "shirtNumber": "21",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": [
+        {
+         "time": 82,
+         "type": "subIn",
+         "reason": "Tactical"
+        }
+       ]
+      }
+     },
+     {
+      "id": 1500002,
+      "age": 27,
+      "name": "Dani Ceballos",
+      "firstName": "Dani",
+      "lastName": "Ceballos",
+      "shirtNumber": "19",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": [
+        {
+         "time": 88,
+         "type": "subIn",
+         "reason": "Tactical"
+        }
+       ]
+      }
+     },
+     {
+      "id": 1500003,
+      "age": 27,
+      "name": "Andriy Lunin",
+      "firstName": "Andriy",
+      "lastName": "Lunin",
+      "shirtNumber": "13",
+      "usualPlayingPositionId": 0,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      }
+     },
+     {
+      "id": 1500004,
+      "age": 27,
+      "name": "Raúl Asencio",
+      "firstName": "Raúl",
+      "lastName": "Asencio",
+      "shirtNumber": "35",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      }
+     }
+    ],
+    "unavailable": [],
+    "averageStarterAge": 26.4,
+    "totalStarterMarketValue": 900000000
+   },
+   "awayTeam": {
+    "id": 8634,
+    "name": "Barcelona",
+    "rating": null,
+    "formation": "4-3-3",
+    "starters": [
+     {
+      "id": 1100001,
+      "age": 27,
+      "name": "Marc-André ter Stegen",
+      "firstName": "Marc-André",
+      "lastName": "ter Stegen",
+      "shirtNumber": "1",
+      "usualPlayingPositionId": 0,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 11
+     },
+     {
+      "id": 1100002,
+      "age": 27,
+      "name": "Jules Koundé",
+      "firstName": "Jules",
+      "lastName": "Koundé",
+      "shirtNumber": "23",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 32
+     },
+     {
+      "id": 1100003,
+      "age": 27,
+      "name": "Ronald Araújo",
+      "firstName": "Ronald",
+      "lastName": "Araújo",
+      "shirtNumber": "4",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [
+        {
+         "type": "yellowCard"
+        },
+        {
+         "type": "yellowRedCard"
+        }
+       ],
+       "substitutionEvents": []
+      },
+      "positionId": 34
+     },
+     {
+      "id": 1100004,
+      "age": 27,
+      "name": "Pau Cubarsí",
+      "firstName": "Pau",
+      "lastName": "Cubarsí",
+      "shirtNumber": "2",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 36
+     },
+     {
+      "id": 1100005,
+      "age": 27,
+      "name": "Alejandro Balde",
+      "firstName": "Alejandro",
+      "lastName": "Balde",
+      "shirtNumber": "3",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 38
+     },
+     {
+      "id": 1100006,
+      "age": 27,
+      "name": "Frenkie de Jong",
+      "firstName": "Frenkie",
+      "lastName": "de Jong",
+      "shirtNumber": "21",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [
+        {
+         "type": "yellowCard"
+        }
+       ],
+       "substitutionEvents": []
+      },
+      "positionId": 64
+     },
+     {
+      "id": 1100007,
+      "age": 27,
+      "name": "Pedri",
+      "firstName": "Pedri",
+      "lastName": "Pedri",
+      "shirtNumber": "8",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 66
+     },
+     {
+      "id": 1100008,
+      "age": 27,
+      "name": "Gavi",
+      "firstName": "Gavi",
+      "lastName": "Gavi",
+      "shirtNumber": "6",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": [
+        {
+         "time": 75,
+         "type": "subOut",
+         "reason": "Tactical"
+        }
+       ]
+      },
+      "positionId": 76
+     },
+     {
+      "id": 1100009,
+      "age": 27,
+      "name": "Lamine Yamal",
+      "firstName": "Lamine",
+      "lastName": "Yamal",
+      "shirtNumber": "19",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 82
+     },
+     {
+      "id": 1100010,
+      "age": 27,
+      "name": "Raphinha",
+      "firstName": "Raphinha",
+      "lastName": "Raphinha",
+      "shirtNumber": "11",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": [
+        {
+         "time": 75,
+         "type": "subOut",
+         "reason": "Tactical"
+        }
+       ]
+      },
+      "positionId": 86
+     },
+     {
+      "id": 1100011,
+      "age": 27,
+      "name": "Robert Lewandowski",
+      "firstName": "Robert",
+      "lastName": "Lewandowski",
+      "shirtNumber": "9",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [
+        {
+         "type": "goal"
+        }
+       ],
+       "substitutionEvents": []
+      },
+      "positionId": 115
+     }
+    ],
+    "coach": {
+     "id": 1,
+     "name": "Entrenador",
+     "primaryTeamId": 8634
+    },
+    "subs": [
+     {
+      "id": 1100012,
+      "age": 27,
+      "name": "Ferran Torres",
+      "firstName": "Ferran",
+      "lastName": "Torres",
+      "shirtNumber": "7",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": [
+        {
+         "time": 75,
+         "type": "subIn",
+         "reason": "Tactical"
+        }
+       ]
+      }
+     },
+     {
+      "id": 1100013,
+      "age": 27,
+      "name": "Dani Olmo",
+      "firstName": "Dani",
+      "lastName": "Olmo",
+      "shirtNumber": "20",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": [
+        {
+         "time": 75,
+         "type": "subIn",
+         "reason": "Tactical"
+        }
+       ]
+      }
+     },
+     {
+      "id": 1100014,
+      "age": 27,
+      "name": "Iñaki Peña",
+      "firstName": "Iñaki",
+      "lastName": "Peña",
+      "shirtNumber": "13",
+      "usualPlayingPositionId": 0,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      }
+     }
+    ],
+    "unavailable": [],
+    "averageStarterAge": 26.4,
+    "totalStarterMarketValue": 900000000
+   }
+  },
+  "playerStats": {
+   "192279": {
+    "name": "Thibaut Courtois",
+    "id": 192279,
+    "optaId": "p192279",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": true,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Goalkeeping",
+      "key": "goalkeeping",
+      "stats": {
+       "Saves": {
+        "key": "saves",
+        "stat": {
+         "value": 3,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1068090": {
+    "name": "Dani Carvajal",
+    "id": 1068090,
+    "optaId": "p1068090",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.03,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 3,
+         "type": "fractionWithPercentage",
+         "total": 4
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1235463": {
+    "name": "Éder Militão",
+    "id": 1235463,
+    "optaId": "p1235463",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.04,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 2,
+         "type": "fractionWithPercentage",
+         "total": 3
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1013016": {
+    "name": "Antonio Rüdiger",
+    "id": 1013016,
+    "optaId": "p1013016",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 1,
+         "type": "fractionWithPercentage",
+         "total": 2
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "761935": {
+    "name": "Ferland Mendy",
+    "id": 761935,
+    "optaId": "p761935",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 2,
+         "type": "fractionWithPercentage",
+         "total": 2
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "948153": {
+    "name": "Aurélien Tchouaméni",
+    "id": 948153,
+    "optaId": "p948153",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.03,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 4,
+         "type": "fractionWithPercentage",
+         "total": 5
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 3,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1032397": {
+    "name": "Federico Valverde",
+    "id": 1032397,
+    "optaId": "p1032397",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Assists": {
+        "key": "assists",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.15,
+         "type": "double"
+        }
+       },
+       "Expected goals on target (xGOT)": {
+        "key": "expected_goals_on_target_variant",
+        "stat": {
+         "value": 0.2,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Shots on target": {
+        "key": "ShotsOnTarget",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 2,
+         "type": "fractionWithPercentage",
+         "total": 3
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1096353": {
+    "name": "Jude Bellingham",
+    "id": 1096353,
+    "optaId": "p1096353",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 88,
+         "type": "integer"
+        }
+       },
+       "Assists": {
+        "key": "assists",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.22,
+         "type": "double"
+        }
+       },
+       "Expected goals on target (xGOT)": {
+        "key": "expected_goals_on_target_variant",
+        "stat": {
+         "value": 0.3,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Shots on target": {
+        "key": "ShotsOnTarget",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 3,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 1,
+         "type": "fractionWithPercentage",
+         "total": 1
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1150418": {
+    "name": "Arda Güler",
+    "id": 1150418,
+    "optaId": "p1150418",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 70,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.05,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1018424": {
+    "name": "Vinícius Júnior",
+    "id": 1018424,
+    "optaId": "p1018424",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 82,
+         "type": "integer"
+        }
+       },
+       "Goals": {
+        "key": "goals",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 3,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.61,
+         "type": "double"
+        }
+       },
+       "Expected goals on target (xGOT)": {
+        "key": "expected_goals_on_target_variant",
+        "stat": {
+         "value": 0.9,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Shots on target": {
+        "key": "ShotsOnTarget",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       },
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "701154": {
+    "name": "Kylian Mbappé",
+    "id": 701154,
+    "optaId": "p701154",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Goals": {
+        "key": "goals",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 1.18,
+         "type": "double"
+        }
+       },
+       "Expected goals on target (xGOT)": {
+        "key": "expected_goals_on_target_variant",
+        "stat": {
+         "value": 1.25,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Shots on target": {
+        "key": "ShotsOnTarget",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       },
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1280500": {
+    "name": "Rodrygo",
+    "id": 1280500,
+    "optaId": "p1280500",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 20,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1500001": {
+    "name": "Brahim Díaz",
+    "id": 1500001,
+    "optaId": "p1500001",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 8,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1500002": {
+    "name": "Dani Ceballos",
+    "id": 1500002,
+    "optaId": "p1500002",
+    "teamId": 8633,
+    "teamName": "Real Madrid",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100001": {
+    "name": "Marc-André ter Stegen",
+    "id": 1100001,
+    "optaId": "p1100001",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": true,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Goalkeeping",
+      "key": "goalkeeping",
+      "stats": {
+       "Saves": {
+        "key": "saves",
+        "stat": {
+         "value": 3,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100002": {
+    "name": "Jules Koundé",
+    "id": 1100002,
+    "optaId": "p1100002",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 2,
+         "type": "fractionWithPercentage",
+         "total": 3
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100003": {
+    "name": "Ronald Araújo",
+    "id": 1100003,
+    "optaId": "p1100003",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 80,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.08,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 3,
+         "type": "fractionWithPercentage",
+         "total": 4
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 3,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100004": {
+    "name": "Pau Cubarsí",
+    "id": 1100004,
+    "optaId": "p1100004",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 1,
+         "type": "fractionWithPercentage",
+         "total": 2
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100005": {
+    "name": "Alejandro Balde",
+    "id": 1100005,
+    "optaId": "p1100005",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 1,
+         "type": "fractionWithPercentage",
+         "total": 1
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100006": {
+    "name": "Frenkie de Jong",
+    "id": 1100006,
+    "optaId": "p1100006",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.04,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 2,
+         "type": "fractionWithPercentage",
+         "total": 2
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100007": {
+    "name": "Pedri",
+    "id": 1100007,
+    "optaId": "p1100007",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.06,
+         "type": "double"
+        }
+       },
+       "Expected goals on target (xGOT)": {
+        "key": "expected_goals_on_target_variant",
+        "stat": {
+         "value": 0.1,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Shots on target": {
+        "key": "ShotsOnTarget",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 3,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 1,
+         "type": "fractionWithPercentage",
+         "total": 2
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100008": {
+    "name": "Gavi",
+    "id": 1100008,
+    "optaId": "p1100008",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 75,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Tackles": {
+        "key": "matchstats.headers.tackles",
+        "stat": {
+         "value": 2,
+         "type": "fractionWithPercentage",
+         "total": 4
+        }
+       },
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100009": {
+    "name": "Lamine Yamal",
+    "id": 1100009,
+    "optaId": "p1100009",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.12,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100010": {
+    "name": "Raphinha",
+    "id": 1100010,
+    "optaId": "p1100010",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 75,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.03,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100011": {
+    "name": "Robert Lewandowski",
+    "id": 1100011,
+    "optaId": "p1100011",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 90,
+         "type": "integer"
+        }
+       },
+       "Goals": {
+        "key": "goals",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.79,
+         "type": "double"
+        }
+       },
+       "Expected goals on target (xGOT)": {
+        "key": "expected_goals_on_target_variant",
+        "stat": {
+         "value": 0.95,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Shots on target": {
+        "key": "ShotsOnTarget",
+        "stat": {
+         "value": 2,
+         "type": "integer"
+        }
+       },
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       },
+       "Was fouled": {
+        "key": "was_fouled",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       },
+       "Fouls committed": {
+        "key": "fouls",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100012": {
+    "name": "Ferran Torres",
+    "id": 1100012,
+    "optaId": "p1100012",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 15,
+         "type": "integer"
+        }
+       },
+       "Total shots": {
+        "key": "total_shots",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Expected goals (xG)": {
+        "key": "expected_goals",
+        "stat": {
+         "value": 0.0,
+         "type": "double"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "1100013": {
+    "name": "Dani Olmo",
+    "id": 1100013,
+    "optaId": "p1100013",
+    "teamId": 8634,
+    "teamName": "Barcelona",
+    "isGoalkeeper": false,
+    "shotmap": [],
+    "funFacts": [],
+    "stats": [
+     {
+      "title": "Top stats",
+      "key": "top_stats",
+      "stats": {
+       "FotMob rating": {
+        "key": "rating_title",
+        "stat": {
+         "value": 7.1,
+         "type": "double"
+        }
+       },
+       "Minutes played": {
+        "key": "minutes_played",
+        "stat": {
+         "value": 15,
+         "type": "integer"
+        }
+       },
+       "Accurate passes": {
+        "key": "accurate_passes",
+        "stat": {
+         "value": 30,
+         "type": "fractionWithPercentage",
+         "total": 36
+        }
+       },
+       "Chances created": {
+        "key": "chances_created",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Attack",
+      "key": "attack",
+      "stats": {
+       "Touches": {
+        "key": "touches",
+        "stat": {
+         "value": 50,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Defense",
+      "key": "defense",
+      "stats": {
+       "Interceptions": {
+        "key": "interceptions",
+        "stat": {
+         "value": 1,
+         "type": "integer"
+        }
+       },
+       "Recoveries": {
+        "key": "recoveries",
+        "stat": {
+         "value": 4,
+         "type": "integer"
+        }
+       }
+      }
+     },
+     {
+      "title": "Duels",
+      "key": "duels",
+      "stats": {
+       "Duels won": {
+        "key": "duel_won",
+        "stat": {
+         "value": 5,
+         "type": "integer"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  "h2h": {
+   "summary": [
+    10,
+    5,
+    8
+   ],
+   "matches": []
+  },
+  "table": null,
+  "momentum": {
+   "main": {
+    "data": []
+   }
+  }
+ },
+ "seo": {
+  "path": "/matches/x",
+  "eventJSONLD": {}
+ }
+}

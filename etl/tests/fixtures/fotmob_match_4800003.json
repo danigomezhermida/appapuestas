@@ -1,0 +1,794 @@
+{
+ "general": {
+  "matchId": "4800003",
+  "matchName": "Barcelona-vs-Atletico Madrid",
+  "matchRound": "17",
+  "teamColors": {
+   "darkMode": {},
+   "lightMode": {}
+  },
+  "leagueId": 87,
+  "leagueName": "LaLiga",
+  "leagueRoundName": "Round 17",
+  "parentLeagueId": 87,
+  "countryCode": "ESP",
+  "parentLeagueName": "LaLiga",
+  "parentLeagueSeason": "2026/2027",
+  "parentLeagueTournamentId": 27233,
+  "homeTeam": {
+   "name": "Barcelona",
+   "id": 8634
+  },
+  "awayTeam": {
+   "name": "Atletico Madrid",
+   "id": 9906
+  },
+  "coverageLevel": "fullStats",
+  "matchTimeUTC": "Sun, Dec 13, 2026, 20:00 UTC",
+  "matchTimeUTCDate": "2026-12-20T20:00:00.000Z",
+  "started": false,
+  "finished": false
+ },
+ "header": {
+  "teams": [
+   {
+    "name": "Barcelona",
+    "id": 8634,
+    "imageUrl": "https://images.fotmob.com/image_resources/logo/teamlogo/8634.png",
+    "pageUrl": "/teams/8634/overview/x",
+    "fifaRank": null
+   },
+   {
+    "name": "Atletico Madrid",
+    "id": 9906,
+    "imageUrl": "https://images.fotmob.com/image_resources/logo/teamlogo/9906.png",
+    "pageUrl": "/teams/9906/overview/x",
+    "fifaRank": null
+   }
+  ],
+  "status": {
+   "utcTime": "2026-12-20T20:00:00.000Z",
+   "numberOfHomeRedCards": 0,
+   "numberOfAwayRedCards": 0,
+   "finished": false,
+   "started": false,
+   "cancelled": false,
+   "awarded": false,
+   "whoLostOnPenalties": null,
+   "whoLostOnAggregated": ""
+  }
+ },
+ "content": {
+  "matchFacts": {
+   "matchId": 4800003,
+   "events": null,
+   "infoBox": {
+    "legInfo": null,
+    "Match Date": {
+     "utcTime": "2026-12-20T20:00:00.000Z",
+     "isDateCorrect": true
+    },
+    "Tournament": {
+     "id": 87,
+     "parentLeagueId": 87,
+     "link": "/leagues/87/overview/laliga",
+     "leagueName": "LaLiga",
+     "roundName": "16"
+    },
+    "Stadium": {
+     "name": "Estadio",
+     "city": "Madrid",
+     "country": "Spain",
+     "lat": 40.45,
+     "long": -3.69,
+     "capacity": 81044
+    },
+    "Attendance": 78012
+   }
+  },
+  "stats": null,
+  "lineup": {
+   "matchId": 4800003,
+   "lineupType": "predicted",
+   "availableFilters": [
+    "rating",
+    "goals"
+   ],
+   "homeTeam": {
+    "id": 8634,
+    "name": "Barcelona",
+    "rating": null,
+    "formation": "4-3-3",
+    "starters": [
+     {
+      "id": 1100001,
+      "age": 27,
+      "name": "Marc-André ter Stegen",
+      "firstName": "Marc-André",
+      "lastName": "ter Stegen",
+      "shirtNumber": "1",
+      "usualPlayingPositionId": 0,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 11
+     },
+     {
+      "id": 1100002,
+      "age": 27,
+      "name": "Jules Koundé",
+      "firstName": "Jules",
+      "lastName": "Koundé",
+      "shirtNumber": "23",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 32
+     },
+     {
+      "id": 1100003,
+      "age": 27,
+      "name": "Ronald Araújo",
+      "firstName": "Ronald",
+      "lastName": "Araújo",
+      "shirtNumber": "4",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 34
+     },
+     {
+      "id": 1100004,
+      "age": 27,
+      "name": "Pau Cubarsí",
+      "firstName": "Pau",
+      "lastName": "Cubarsí",
+      "shirtNumber": "2",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 36
+     },
+     {
+      "id": 1100005,
+      "age": 27,
+      "name": "Alejandro Balde",
+      "firstName": "Alejandro",
+      "lastName": "Balde",
+      "shirtNumber": "3",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 38
+     },
+     {
+      "id": 1100006,
+      "age": 27,
+      "name": "Frenkie de Jong",
+      "firstName": "Frenkie",
+      "lastName": "de Jong",
+      "shirtNumber": "21",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 64
+     },
+     {
+      "id": 1100007,
+      "age": 27,
+      "name": "Pedri",
+      "firstName": "Pedri",
+      "lastName": "Pedri",
+      "shirtNumber": "8",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 66
+     },
+     {
+      "id": 1100008,
+      "age": 27,
+      "name": "Gavi",
+      "firstName": "Gavi",
+      "lastName": "Gavi",
+      "shirtNumber": "6",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 76
+     },
+     {
+      "id": 1100009,
+      "age": 27,
+      "name": "Lamine Yamal",
+      "firstName": "Lamine",
+      "lastName": "Yamal",
+      "shirtNumber": "19",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 82
+     },
+     {
+      "id": 1100010,
+      "age": 27,
+      "name": "Raphinha",
+      "firstName": "Raphinha",
+      "lastName": "Raphinha",
+      "shirtNumber": "11",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 86
+     },
+     {
+      "id": 1100011,
+      "age": 27,
+      "name": "Robert Lewandowski",
+      "firstName": "Robert",
+      "lastName": "Lewandowski",
+      "shirtNumber": "9",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 115
+     }
+    ],
+    "coach": {
+     "id": 1,
+     "name": "Entrenador",
+     "primaryTeamId": 8634
+    },
+    "subs": [],
+    "unavailable": [],
+    "averageStarterAge": 26.4,
+    "totalStarterMarketValue": 900000000
+   },
+   "awayTeam": {
+    "id": 9906,
+    "name": "Atletico Madrid",
+    "rating": null,
+    "formation": "4-4-2",
+    "starters": [
+     {
+      "id": 1300001,
+      "age": 27,
+      "name": "Jan Oblak",
+      "firstName": "Jan",
+      "lastName": "Oblak",
+      "shirtNumber": "13",
+      "usualPlayingPositionId": 0,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 11
+     },
+     {
+      "id": 1300002,
+      "age": 27,
+      "name": "Nahuel Molina",
+      "firstName": "Nahuel",
+      "lastName": "Molina",
+      "shirtNumber": "16",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 32
+     },
+     {
+      "id": 1300003,
+      "age": 27,
+      "name": "José María Giménez",
+      "firstName": "José",
+      "lastName": "María Giménez",
+      "shirtNumber": "2",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 34
+     },
+     {
+      "id": 1300004,
+      "age": 27,
+      "name": "Robin Le Normand",
+      "firstName": "Robin",
+      "lastName": "Le Normand",
+      "shirtNumber": "24",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 36
+     },
+     {
+      "id": 1300005,
+      "age": 27,
+      "name": "Javi Galán",
+      "firstName": "Javi",
+      "lastName": "Galán",
+      "shirtNumber": "21",
+      "usualPlayingPositionId": 1,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 38
+     },
+     {
+      "id": 1300006,
+      "age": 27,
+      "name": "Koke",
+      "firstName": "Koke",
+      "lastName": "Koke",
+      "shirtNumber": "6",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 64
+     },
+     {
+      "id": 1300007,
+      "age": 27,
+      "name": "Rodrigo De Paul",
+      "firstName": "Rodrigo",
+      "lastName": "De Paul",
+      "shirtNumber": "5",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 66
+     },
+     {
+      "id": 1300008,
+      "age": 27,
+      "name": "Pablo Barrios",
+      "firstName": "Pablo",
+      "lastName": "Barrios",
+      "shirtNumber": "8",
+      "usualPlayingPositionId": 2,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 76
+     },
+     {
+      "id": 1300009,
+      "age": 27,
+      "name": "Giuliano Simeone",
+      "firstName": "Giuliano",
+      "lastName": "Simeone",
+      "shirtNumber": "22",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 82
+     },
+     {
+      "id": 1300010,
+      "age": 27,
+      "name": "Julián Álvarez",
+      "firstName": "Julián",
+      "lastName": "Álvarez",
+      "shirtNumber": "19",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 104
+     },
+     {
+      "id": 1300011,
+      "age": 27,
+      "name": "Antoine Griezmann",
+      "firstName": "Antoine",
+      "lastName": "Griezmann",
+      "shirtNumber": "7",
+      "usualPlayingPositionId": 3,
+      "countryName": "Spain",
+      "countryCode": "ESP",
+      "isCaptain": false,
+      "horizontalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "verticalLayout": {
+       "x": 0.5,
+       "y": 0.1,
+       "height": 0.2,
+       "width": 0.2
+      },
+      "performance": {
+       "rating": null,
+       "events": [],
+       "substitutionEvents": []
+      },
+      "positionId": 115
+     }
+    ],
+    "coach": {
+     "id": 1,
+     "name": "Entrenador",
+     "primaryTeamId": 9906
+    },
+    "subs": [],
+    "unavailable": [],
+    "averageStarterAge": 26.4,
+    "totalStarterMarketValue": 900000000
+   }
+  },
+  "playerStats": null
+ }
+}
